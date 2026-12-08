@@ -1,0 +1,87 @@
+package com.aksessetara;
+
+import com.aksessetara.config.AppConfig;
+import com.aksessetara.enums.AccessibilityPreference;
+import com.aksessetara.enums.AssistanceStatus;
+import com.aksessetara.enums.AvailabilityStatus;
+import com.aksessetara.enums.PublicationStatus;
+import com.aksessetara.enums.ReportStatus;
+import com.aksessetara.enums.UserRole;
+import com.aksessetara.model.Facility;
+import com.aksessetara.model.FacilityAccessibility;
+import com.aksessetara.model.PresencePoint;
+import com.aksessetara.model.Report;
+import com.aksessetara.model.User;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ModelAndEnumTest {
+
+    @Test
+    void appConfigMatchesFigmaCanvasAndPalette() {
+        assertEquals(1280.0, AppConfig.DEFAULT_WIDTH);
+        assertEquals(800.0, AppConfig.DEFAULT_HEIGHT);
+        assertEquals("#00105B", AppConfig.COLOR_NAVY);
+        assertEquals("#6061B6", AppConfig.COLOR_INDIGO);
+        assertEquals("#C9B5E0", AppConfig.COLOR_LAVENDER);
+        assertEquals("#FCF9EC", AppConfig.COLOR_CREAM);
+    }
+
+    @Test
+    void enumsHandleNullBlankAndUnknownSafely() {
+        assertEquals(UserRole.MEMBER, UserRole.fromString(null));
+        assertEquals(UserRole.ADMIN, UserRole.fromString(" admin "));
+        assertEquals(AvailabilityStatus.UNKNOWN, AvailabilityStatus.fromString("invalid"));
+        assertEquals(AvailabilityStatus.AVAILABLE, AvailabilityStatus.fromString("AVAILABLE"));
+        assertEquals(PublicationStatus.PENDING, PublicationStatus.fromString(""));
+        assertEquals(AssistanceStatus.NEEDS_ASSISTANCE, AssistanceStatus.fromString("needs_assistance"));
+        assertEquals(ReportStatus.SUBMITTED, ReportStatus.fromString(null));
+        assertEquals(AccessibilityPreference.LOW_VISION,
+                AccessibilityPreference.fromString("Low vision / penglihatan rendah"));
+    }
+
+    @Test
+    void userRoleDefaultsAndAdminCheckWork() {
+        User member = new User("u1", "Nadia Putri", "nadia@email.com", null, null);
+        assertEquals(UserRole.MEMBER, member.getRole());
+        assertEquals(AccessibilityPreference.WHEELCHAIR, member.getAccessibilityPreference());
+        assertFalse(member.isAdmin());
+
+        member.setRole(UserRole.ADMIN);
+        assertTrue(member.isAdmin());
+    }
+
+    @Test
+    void facilityEncapsulatesAccessibilityListAndDetectsAvailableFeatures() {
+        Facility facility = new Facility();
+        facility.setFacilityId(1L);
+        facility.setFacilityName("Stasiun MRT Bundaran HI");
+
+        List<FacilityAccessibility> items = new ArrayList<>();
+        items.add(new FacilityAccessibility(1L, 1L, "RAMP", "Ramp", AvailabilityStatus.AVAILABLE, "Pintu masuk utara"));
+        items.add(new FacilityAccessibility(1L, 2L, "BRAILLE", "Informasi Braille", AvailabilityStatus.UNKNOWN, null));
+        facility.setAccessibilityItems(items);
+
+        items.clear();
+        assertEquals(2, facility.getAccessibilityItems().size());
+        assertTrue(facility.hasAvailableFeature("RAMP"));
+        assertFalse(facility.hasAvailableFeature("BRAILLE"));
+        assertEquals("", facility.getAccessibilityItems().get(1).getNotes());
+        assertThrows(UnsupportedOperationException.class, () -> facility.getAccessibilityItems().clear());
+    }
+
+    @Test
+    void presencePointAndReportPreserveDefaults() {
+        PresencePoint point = new PresencePoint("hash-1", null, -6.1918, 106.8231, null, "now");
+        assertEquals(AccessibilityPreference.WHEELCHAIR, point.getAccessibilityPreference());
+        assertEquals(AssistanceStatus.NONE, point.getAssistanceStatus());
+
+        Report report = new Report();
+        report.setStatus(null);
+        assertEquals(ReportStatus.SUBMITTED, report.getStatus());
+    }
+}
