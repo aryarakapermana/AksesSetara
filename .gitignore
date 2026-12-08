@@ -1,0 +1,16 @@
+target/
+.env
+*.log
+.DS_Store
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Jangan upload file agent lokal & dokumen presentasi/word
+.agents/
+AGENTS.md
+*.docx
+*.pptx
