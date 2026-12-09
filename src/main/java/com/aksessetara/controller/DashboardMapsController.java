@@ -237,11 +237,17 @@ public class DashboardMapsController {
                         nearestNameLabel.setText(safe(nearestFacility.getFacilityName()));
                         nearestMetaLabel.setText(safe(nearestFacility.getCategoryName()) + " · "
                                 + DistanceCalculator.formatDistance(snapshot.nearestDistanceMeters()));
-                        nearestFeatureBadge.setText(buildNearestBadgeText(nearestFacility));
+                        String badgeText = buildNearestBadgeText(nearestFacility);
+                        nearestFeatureBadge.setText(badgeText);
+                        boolean hasAvail = badgeText.startsWith("✓");
+                        nearestFeatureBadge.getStyleClass().removeAll("badge-available", "badge-unknown");
+                        nearestFeatureBadge.getStyleClass().add(hasAvail ? "badge-available" : "badge-unknown");
                     } else {
                         nearestNameLabel.setText("Belum ada fasilitas");
                         nearestMetaLabel.setText("Ubah pencarian atau kota");
-                        nearestFeatureBadge.setText("?  Tidak ada hasil");
+                        nearestFeatureBadge.setText("—  None");
+                        nearestFeatureBadge.getStyleClass().removeAll("badge-available", "badge-unknown");
+                        nearestFeatureBadge.getStyleClass().add("badge-unknown");
                     }
 
                     renderNearbyFacilitiesList();
@@ -277,18 +283,15 @@ public class DashboardMapsController {
     }
 
     private String buildNearestBadgeText(Facility facility) {
-        if (facility.hasAvailableFeature("RAMP")) {
-            return "✓  Ramp tersedia";
+        if (facility.getAccessibilityItems() != null) {
+            for (FacilityAccessibility item : facility.getAccessibilityItems()) {
+                if (item.getAvailability() == AvailabilityStatus.AVAILABLE
+                        && item.getFeatureName() != null && !item.getFeatureName().isBlank()) {
+                    return "✓  " + item.getFeatureName() + " tersedia";
+                }
+            }
         }
-        if (facility.hasAvailableFeature("LIFT")) {
-            return "✓  Lift tersedia";
-        }
-        if (facility.hasAvailableFeature("GUIDING_BLOCK")) {
-            return "✓  Guiding Block tersedia";
-        }
-        return facility.getPublicationStatus() == PublicationStatus.PUBLISHED
-                ? "✓  Terverifikasi"
-                : "?  Menunggu verifikasi";
+        return "—  None";
     }
 
     private void renderNearbyFacilitiesList() {
@@ -470,7 +473,7 @@ public class DashboardMapsController {
                 }
             }
         }
-        return String.join(" · ", available);
+        return available.isEmpty() ? "Fitur: None" : String.join(" · ", available);
     }
 
     @FXML

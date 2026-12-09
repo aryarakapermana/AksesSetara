@@ -3,7 +3,7 @@ package com.aksessetara.enums;
 public enum AvailabilityStatus {
     AVAILABLE("✓  Tersedia", "Tersedia"),
     UNAVAILABLE("×  Tidak Tersedia", "Tidak Tersedia"),
-    UNKNOWN("?  Belum Diverifikasi", "Belum Diverifikasi");
+    UNKNOWN("—  None", "None");
 
     private final String badgeText;
     private final String displayLabel;
@@ -30,8 +30,12 @@ public enum AvailabilityStatus {
         if (value == null || value.isBlank()) {
             return UNKNOWN;
         }
+        String normalized = value.trim();
+        if ("NONE".equalsIgnoreCase(normalized)) {
+            return UNKNOWN;
+        }
         for (AvailabilityStatus status : values()) {
-            if (status.name().equalsIgnoreCase(value.trim())) {
+            if (status.name().equalsIgnoreCase(normalized)) {
                 return status;
             }
         }

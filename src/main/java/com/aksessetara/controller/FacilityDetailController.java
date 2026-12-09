@@ -115,7 +115,10 @@ public class FacilityDetailController {
             Region spacer = new Region();
             HBox.setHgrow(spacer, Priority.ALWAYS);
 
-            Label notes = new Label(item.getNotes() != null ? item.getNotes() : "");
+            String rawNotes = item.getNotes() != null ? item.getNotes().trim() : "";
+            String displayNotes = (status == AvailabilityStatus.UNKNOWN && "none".equalsIgnoreCase(rawNotes))
+                    ? "" : rawNotes;
+            Label notes = new Label(displayNotes);
             notes.getStyleClass().add("caption-text");
             notes.setWrapText(true);
 

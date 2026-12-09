@@ -36,6 +36,8 @@ class ModelAndEnumTest {
         assertEquals(UserRole.MEMBER, UserRole.fromString(null));
         assertEquals(UserRole.ADMIN, UserRole.fromString(" admin "));
         assertEquals(AvailabilityStatus.UNKNOWN, AvailabilityStatus.fromString("invalid"));
+        assertEquals(AvailabilityStatus.UNKNOWN, AvailabilityStatus.fromString("none"));
+        assertEquals("None", AvailabilityStatus.UNKNOWN.getDisplayLabel());
         assertEquals(AvailabilityStatus.AVAILABLE, AvailabilityStatus.fromString("AVAILABLE"));
         assertEquals(PublicationStatus.PENDING, PublicationStatus.fromString(""));
         assertEquals(AssistanceStatus.NEEDS_ASSISTANCE, AssistanceStatus.fromString("needs_assistance"));

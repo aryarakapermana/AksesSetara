@@ -225,23 +225,33 @@ public class FacilityCatalogController {
         cityLabel.getStyleClass().add("caption-text");
 
         FlowPane badges = new FlowPane(6.0, 6.0);
-        int shown = 0;
+        List<FacilityAccessibility> prioritized = new ArrayList<>();
         for (FacilityAccessibility item : facility.getAccessibilityItems()) {
-            if (shown >= 3) break;
-            AvailabilityStatus status = item.getAvailability() != null
-                    ? item.getAvailability() : AvailabilityStatus.UNKNOWN;
-            String prefix = status == AvailabilityStatus.AVAILABLE ? "✓ "
-                    : (status == AvailabilityStatus.UNAVAILABLE ? "× " : "? ");
-            Label chip = new Label(prefix + (item.getFeatureName() != null ? item.getFeatureName() : ""));
-            if (status == AvailabilityStatus.AVAILABLE) {
-                chip.getStyleClass().add("badge-available");
-            } else if (status == AvailabilityStatus.UNAVAILABLE) {
-                chip.getStyleClass().add("badge-unavailable");
-            } else {
-                chip.getStyleClass().add("badge-unknown");
+            if (item.getAvailability() == AvailabilityStatus.AVAILABLE) {
+                prioritized.add(item);
             }
-            badges.getChildren().add(chip);
-            shown++;
+        }
+        for (FacilityAccessibility item : facility.getAccessibilityItems()) {
+            if (item.getAvailability() == AvailabilityStatus.UNAVAILABLE) {
+                prioritized.add(item);
+            }
+        }
+
+        if (prioritized.isEmpty()) {
+            Label noneChip = new Label("—  None");
+            noneChip.getStyleClass().add("badge-unknown");
+            badges.getChildren().add(noneChip);
+        } else {
+            int shown = 0;
+            for (FacilityAccessibility item : prioritized) {
+                if (shown >= 3) break;
+                AvailabilityStatus status = item.getAvailability();
+                String prefix = status == AvailabilityStatus.AVAILABLE ? "✓ " : "× ";
+                Label chip = new Label(prefix + (item.getFeatureName() != null ? item.getFeatureName() : ""));
+                chip.getStyleClass().add(status == AvailabilityStatus.AVAILABLE ? "badge-available" : "badge-unavailable");
+                badges.getChildren().add(chip);
+                shown++;
+            }
         }
 
         Button detailBtn = new Button("Lihat detail  →");
