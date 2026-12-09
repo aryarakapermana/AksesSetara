@@ -65,10 +65,15 @@ public class FacilityDetailController {
                 mapService.getUserLatitude(), mapService.getUserLongitude(),
                 facility.getLatitude(), facility.getLongitude());
 
-        facilityTitleLabel.setText(facility.getFacilityName());
-        breadcrumbLabel.setText(facility.getCategoryName() + "  /  " + facility.getCity()
+        facilityTitleLabel.setText(facility.getFacilityName() != null ? facility.getFacilityName() : "Tanpa nama");
+        String categoryText = facility.getCategoryName() != null && !facility.getCategoryName().isBlank()
+                ? facility.getCategoryName() : "Fasilitas";
+        String cityText = facility.getCity() != null && !facility.getCity().isBlank()
+                ? facility.getCity() : "-";
+        breadcrumbLabel.setText(categoryText + "  /  " + cityText
                 + "  /  " + DistanceCalculator.formatDistance(dist) + " dari lokasi Anda");
-        addressLabel.setText(facility.getAddress());
+        addressLabel.setText(facility.getAddress() != null && !facility.getAddress().isBlank()
+                ? facility.getAddress() : "Alamat belum tersedia");
         phoneLabel.setText("☎  " + (facility.getPhone() != null && !facility.getPhone().isBlank()
                 ? facility.getPhone() : "Nomor telepon belum tersedia"));
         descriptionLabel.setText(facility.getDescription() != null ? facility.getDescription() : "");
@@ -81,18 +86,27 @@ public class FacilityDetailController {
 
     private void renderChecklist(Facility facility) {
         checklistContainer.getChildren().clear();
+        if (facility.getAccessibilityItems() == null || facility.getAccessibilityItems().isEmpty()) {
+            Label empty = new Label("Belum ada data fitur aksesibilitas yang diverifikasi untuk fasilitas ini.");
+            empty.getStyleClass().add("caption-text");
+            empty.setWrapText(true);
+            checklistContainer.getChildren().add(empty);
+            return;
+        }
         for (FacilityAccessibility item : facility.getAccessibilityItems()) {
             HBox row = new HBox(12.0);
             row.setStyle("-fx-padding: 6 0; -fx-border-color: transparent transparent rgba(0,16,91,0.08) transparent;");
 
-            Label featureName = new Label(item.getFeatureName());
+            Label featureName = new Label(item.getFeatureName() != null ? item.getFeatureName() : "-");
             featureName.getStyleClass().add("body-text");
             featureName.setPrefWidth(170.0);
 
-            Label badge = new Label(item.getAvailability().getBadgeText());
-            if (item.getAvailability() == AvailabilityStatus.AVAILABLE) {
+            AvailabilityStatus status = item.getAvailability() != null
+                    ? item.getAvailability() : AvailabilityStatus.UNKNOWN;
+            Label badge = new Label(status.getBadgeText());
+            if (status == AvailabilityStatus.AVAILABLE) {
                 badge.getStyleClass().add("badge-available");
-            } else if (item.getAvailability() == AvailabilityStatus.UNAVAILABLE) {
+            } else if (status == AvailabilityStatus.UNAVAILABLE) {
                 badge.getStyleClass().add("badge-unavailable");
             } else {
                 badge.getStyleClass().add("badge-unknown");
@@ -101,7 +115,7 @@ public class FacilityDetailController {
             Region spacer = new Region();
             HBox.setHgrow(spacer, Priority.ALWAYS);
 
-            Label notes = new Label(item.getNotes());
+            Label notes = new Label(item.getNotes() != null ? item.getNotes() : "");
             notes.getStyleClass().add("caption-text");
             notes.setWrapText(true);
 

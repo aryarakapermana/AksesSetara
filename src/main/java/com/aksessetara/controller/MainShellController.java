@@ -70,7 +70,9 @@ public class MainShellController {
         User user = session.getUser();
         boolean isAdmin = user.isAdmin();
 
-        profileChipLabel.setText("◉  " + user.getFullName());
+        String displayName = user.getFullName() != null && !user.getFullName().isBlank()
+                ? user.getFullName() : "Pengguna AksesSetara";
+        profileChipLabel.setText("◉  " + displayName);
         sidebarSectionLabel.setText(isAdmin ? "RUANG ADMIN" : "RUANG BERSAMA");
         adminNavGroup.setVisible(isAdmin);
         adminNavGroup.setManaged(isAdmin);
@@ -108,12 +110,25 @@ public class MainShellController {
 
     @FXML
     public void handleOpenAdminFacilities() {
+        if (!isCurrentUserAdmin()) {
+            return;
+        }
         loadWorkspaceView("/fxml/admin-facilities.fxml", navAdminFacilitiesButton);
     }
 
     @FXML
     public void handleOpenAdminReports() {
+        if (!isCurrentUserAdmin()) {
+            return;
+        }
         loadWorkspaceView("/fxml/admin-reports.fxml", navAdminReportsButton);
+    }
+
+    private boolean isCurrentUserAdmin() {
+        return AppContext.getInstance().getAuthService().getCurrentSession()
+                .map(UserSession::getUser)
+                .map(User::isAdmin)
+                .orElse(false);
     }
 
     public void openFacilityDetail(Facility facility) {
@@ -138,7 +153,7 @@ public class MainShellController {
 
     @FXML
     private void handleLogout() {
-        AppContext.getInstance().getAuthService().logout();
+        AppContext.getInstance().getAuthService().logoutAsync();
         AppContext.getInstance().getNavigator().showLogin();
     }
 

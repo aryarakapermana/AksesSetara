@@ -72,7 +72,7 @@ public final class AppContext {
 
         this.osmApiClient = new OsmApiClient();
         this.authService = new AuthService(authRepository, sessionManager);
-        this.facilityService = new FacilityService(facilityRepository);
+        this.facilityService = new FacilityService(facilityRepository, sessionManager);
         this.mapService = new MapService(facilityRepository, presenceRepository, osmApiClient);
         this.preferenceService = new PreferenceService(presenceRepository, sessionManager, mapService);
         this.adminReportService = new AdminReportService(reportRepository, sessionManager);

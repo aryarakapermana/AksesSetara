@@ -51,7 +51,7 @@ public class MapService {
         presets.put("Jakarta Pusat", new double[]{AppConfig.DEFAULT_LATITUDE, AppConfig.DEFAULT_LONGITUDE});
         presets.put("Jakarta Selatan", new double[]{-6.2615, 106.8106});
         presets.put("Bandung", new double[]{-6.9175, 107.6191});
-        presets.put("Surabaya", new double[]{-7.2575, 107.6191});
+        presets.put("Surabaya", new double[]{-7.2575, 112.7521});
         return presets;
     }
 

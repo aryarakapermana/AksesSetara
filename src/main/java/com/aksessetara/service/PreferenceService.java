@@ -54,4 +54,27 @@ public class PreferenceService {
             return user;
         });
     }
+
+    public CompletableFuture<Void> syncPresenceLocationIfSharedAsync() {
+        return AsyncUiRunner.supplyAsync(() -> {
+            UserSession session = sessionManager.getCurrentSession().orElse(null);
+            if (session == null || session.getUser() == null || !session.getUser().isSharePresence()) {
+                return null;
+            }
+            User user = session.getUser();
+            double lat = mapService.getUserLatitude();
+            double lng = mapService.getUserLongitude();
+            user.setPresenceLatitude(lat);
+            user.setPresenceLongitude(lng);
+            presenceRepository.updateUserPresence(
+                    user.getUserId(),
+                    user.getAccessibilityPreference(),
+                    true,
+                    lat,
+                    lng,
+                    user.getAssistanceStatus()
+            );
+            return null;
+        });
+    }
 }

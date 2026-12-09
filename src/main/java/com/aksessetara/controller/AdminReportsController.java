@@ -40,6 +40,7 @@ public class AdminReportsController {
     @FXML private ComboBox<Facility> newFacilityCombo;
     @FXML private ComboBox<String> newTypeCombo;
     @FXML private TextArea newDescriptionArea;
+    @FXML private Button createReportBtn;
 
     @FXML private Label selectedReportHeader;
     @FXML private Label selectedReportDesc;
@@ -73,9 +74,10 @@ public class AdminReportsController {
                 ReportStatus.IN_REVIEW, ReportStatus.RESOLVED, ReportStatus.REJECTED));
         newStatusCombo.getSelectionModel().selectFirst();
 
-        colReportFacility.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getFacilityName()));
-        colReportType.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getReportType()));
-        colReportStatus.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getStatus().getLabel()));
+        colReportFacility.setCellValueFactory(d -> new SimpleStringProperty(safe(d.getValue().getFacilityName())));
+        colReportType.setCellValueFactory(d -> new SimpleStringProperty(safe(d.getValue().getReportType())));
+        colReportStatus.setCellValueFactory(d -> new SimpleStringProperty(
+                d.getValue().getStatus() != null ? d.getValue().getStatus().getLabel() : "-"));
 
         reportsTable.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> {
             if (n != null) {
@@ -86,13 +88,31 @@ public class AdminReportsController {
         loadInitialData();
     }
 
+    private static String safe(String value) {
+        return value != null ? value : "";
+    }
+
+    private static String rootMessage(Throwable err) {
+        if (err == null) {
+            return "Terjadi kesalahan.";
+        }
+        Throwable cause = err.getCause() != null ? err.getCause() : err;
+        return cause.getMessage() != null && !cause.getMessage().isBlank()
+                ? cause.getMessage()
+                : cause.getClass().getSimpleName();
+    }
+
     private void loadInitialData() {
-        facilityService.getAllFacilitiesAdminAsync().thenAccept(facs -> AsyncUiRunner.runOnUi(() -> {
+        facilityService.getAllFacilitiesAdminAsync().whenComplete((facs, err) -> AsyncUiRunner.runOnUi(() -> {
+            if (err != null || facs == null) {
+                reportActionStatusLabel.setText("×  Gagal memuat daftar fasilitas: " + rootMessage(err));
+                return;
+            }
             newFacilityCombo.setItems(FXCollections.observableArrayList(facs));
             newFacilityCombo.setConverter(new javafx.util.StringConverter<>() {
                 @Override
                 public String toString(Facility f) {
-                    return f != null ? f.getFacilityName() : "";
+                    return f != null ? safe(f.getFacilityName()) : "";
                 }
 
                 @Override
@@ -111,7 +131,7 @@ public class AdminReportsController {
     private void refreshReports() {
         reportService.getAllReportsAsync().whenComplete((reports, err) -> AsyncUiRunner.runOnUi(() -> {
             if (err != null || reports == null) {
-                reportActionStatusLabel.setText("×  Gagal memuat laporan: " + (err != null ? err.getMessage() : ""));
+                reportActionStatusLabel.setText("×  Gagal memuat laporan: " + rootMessage(err));
                 return;
             }
             this.allReports = reports;
@@ -131,7 +151,7 @@ public class AdminReportsController {
         String filter = statusFilterCombo.getValue();
         List<Report> filtered = allReports.stream()
                 .filter(r -> filter == null || "Semua status".equals(filter)
-                        || r.getStatus().name().equalsIgnoreCase(filter))
+                        || (r.getStatus() != null && r.getStatus().name().equalsIgnoreCase(filter)))
                 .toList();
         reportsTable.setItems(FXCollections.observableArrayList(filtered));
     }
@@ -140,7 +160,15 @@ public class AdminReportsController {
     private void handleCreateReport() {
         Facility facility = newFacilityCombo.getValue();
         if (facility == null) {
+            reportActionStatusLabel.setText("×  Pilih fasilitas terlebih dahulu.");
             return;
+        }
+        if (newDescriptionArea.getText() == null || newDescriptionArea.getText().isBlank()) {
+            reportActionStatusLabel.setText("×  Deskripsi laporan audit wajib diisi.");
+            return;
+        }
+        if (createReportBtn != null) {
+            createReportBtn.setDisable(true);
         }
         reportService.createReportAsync(
                         facility.getFacilityId(),
@@ -148,8 +176,11 @@ public class AdminReportsController {
                         newTypeCombo.getValue(),
                         newDescriptionArea.getText())
                 .whenComplete((created, err) -> AsyncUiRunner.runOnUi(() -> {
+                    if (createReportBtn != null) {
+                        createReportBtn.setDisable(false);
+                    }
                     if (err != null) {
-                        reportActionStatusLabel.setText("×  " + err.getMessage());
+                        reportActionStatusLabel.setText("×  " + rootMessage(err));
                         return;
                     }
                     newDescriptionArea.clear();
@@ -160,10 +191,11 @@ public class AdminReportsController {
 
     private void selectReport(Report report) {
         this.selectedReport = report;
-        selectedReportHeader.setText("#" + report.getReportId() + " · " + report.getFacilityName()
-                + " (" + report.getStatus().getLabel() + ")");
-        selectedReportDesc.setText(report.getDescription());
-        adminNoteArea.setText(report.getAdminNote() != null ? report.getAdminNote() : "");
+        String statusLabel = report.getStatus() != null ? report.getStatus().getLabel() : "-";
+        selectedReportHeader.setText("#" + report.getReportId() + " · " + safe(report.getFacilityName())
+                + " (" + statusLabel + ")");
+        selectedReportDesc.setText(safe(report.getDescription()));
+        adminNoteArea.setText(safe(report.getAdminNote()));
         updateStatusBtn.setDisable(false);
 
         reportService.getHistoryAsync(report.getReportId())
@@ -175,7 +207,8 @@ public class AdminReportsController {
                     }
                     for (ReportStatusHistory h : histories) {
                         String oldTxt = h.getOldStatus() != null ? h.getOldStatus().getLabel() : "NEW";
-                        Label entry = new Label("• " + oldTxt + " → " + h.getNewStatus().getLabel()
+                        String newTxt = h.getNewStatus() != null ? h.getNewStatus().getLabel() : "-";
+                        Label entry = new Label("• " + oldTxt + " → " + newTxt
                                 + (h.getNote() != null && !h.getNote().isBlank() ? " (" + h.getNote() + ")" : ""));
                         entry.getStyleClass().add("caption-text");
                         entry.setWrapText(true);
@@ -192,12 +225,19 @@ public class AdminReportsController {
         ReportStatus targetStatus = newStatusCombo.getValue();
         String note = adminNoteArea.getText();
         boolean publishFacility = publishOnResolveCheck.isSelected();
+        String fallbackFacilityName = selectedReport.getFacilityName();
 
+        updateStatusBtn.setDisable(true);
         reportService.updateReportStatusAsync(selectedReport.getReportId(), targetStatus, note, publishFacility)
                 .whenComplete((updated, err) -> AsyncUiRunner.runOnUi(() -> {
+                    updateStatusBtn.setDisable(false);
                     if (err != null) {
-                        reportActionStatusLabel.setText("×  " + err.getMessage());
+                        reportActionStatusLabel.setText("×  " + rootMessage(err));
                         return;
+                    }
+                    if ((updated.getFacilityName() == null || updated.getFacilityName().isBlank())
+                            && fallbackFacilityName != null) {
+                        updated.setFacilityName(fallbackFacilityName);
                     }
                     reportActionStatusLabel.setText("✓  Status laporan diperbarui ke " + updated.getStatus().getLabel());
                     refreshReports();

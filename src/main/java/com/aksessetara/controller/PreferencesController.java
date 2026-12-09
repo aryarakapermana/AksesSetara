@@ -57,7 +57,10 @@ public class PreferencesController {
             if (user == null) {
                 return;
             }
-            switch (user.getAccessibilityPreference()) {
+            AccessibilityPreference pref = user.getAccessibilityPreference() != null
+                    ? user.getAccessibilityPreference()
+                    : AccessibilityPreference.WHEELCHAIR;
+            switch (pref) {
                 case LOW_VISION -> lowVisionRadio.setSelected(true);
                 case HEARING -> hearingRadio.setSelected(true);
                 case COMPANION -> companionRadio.setSelected(true);
@@ -86,9 +89,17 @@ public class PreferencesController {
                     saveButton.setDisable(false);
                     confirmationBanner.setVisible(true);
                     confirmationBanner.setManaged(true);
+                    confirmationBanner.getStyleClass().removeAll("badge-available", "error-banner");
+                    confirmationLabel.getStyleClass().removeAll("body-text", "error-banner-text");
                     if (error != null) {
-                        confirmationLabel.setText("×  Gagal menyimpan preferensi: " + error.getMessage());
+                        Throwable cause = error.getCause() != null ? error.getCause() : error;
+                        confirmationBanner.getStyleClass().add("error-banner");
+                        confirmationLabel.getStyleClass().add("error-banner-text");
+                        confirmationLabel.setText("×  Gagal menyimpan preferensi: "
+                                + (cause.getMessage() != null ? cause.getMessage() : "Kesalahan tidak diketahui."));
                     } else {
+                        confirmationBanner.getStyleClass().add("badge-available");
+                        confirmationLabel.getStyleClass().add("body-text");
                         confirmationLabel.setText(share
                                 ? "✓  Preferensi & titik keberadaan Anda aktif di peta."
                                 : "✓  Preferensi tersimpan untuk sesi Anda.");

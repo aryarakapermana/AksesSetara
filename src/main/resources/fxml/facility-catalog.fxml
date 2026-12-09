@@ -76,5 +76,16 @@
             </padding>
             <Label text="Memuat katalog fasilitas…" styleClass="heading-md"/>
         </VBox>
+
+        <VBox fx:id="errorStateBox" styleClass="card-surface" alignment="CENTER" spacing="12.0"
+              maxWidth="520.0" maxHeight="-Infinity" visible="false" managed="false">
+            <padding>
+                <Insets top="32.0" right="32.0" bottom="32.0" left="32.0"/>
+            </padding>
+            <Label text="×" style="-fx-font-size: 28px; -fx-text-fill: #7A1C1C; -fx-font-weight: bold;"/>
+            <Label text="Gagal memuat katalog fasilitas" styleClass="heading-xl"/>
+            <Label fx:id="errorStateMessage" text="Periksa koneksi Anda lalu coba muat ulang." styleClass="body-text" wrapText="true"/>
+            <Button text="Muat ulang" onAction="#handleRetryLoad" styleClass="btn-primary"/>
+        </VBox>
     </StackPane>
 </VBox>

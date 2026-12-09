@@ -82,4 +82,16 @@ class SupabaseIntegrationTest {
         assertEquals(AccessibilityPreference.WHEELCHAIR, points.get(0).getAccessibilityPreference());
         assertEquals(AssistanceStatus.NEEDS_ASSISTANCE, points.get(0).getAssistanceStatus());
     }
+
+    @Test
+    void jsonUtilAndSupabaseConfigHandleEdgeCasesSafely(@TempDir Path tempDir) throws Exception {
+        assertTrue(JsonUtil.parseFacilities("").isEmpty());
+        assertTrue(JsonUtil.parsePresencePoints(null).isEmpty());
+        assertTrue(JsonUtil.parseReports("[{\"report_id\":null,\"facility_id\":null}]").size() == 1);
+
+        Path malformedQuoteEnv = tempDir.resolve("quote.env");
+        Files.writeString(malformedQuoteEnv, "SUPABASE_URL=\"\nSUPABASE_ANON_KEY='\n");
+        SupabaseConfig config = new SupabaseConfig(malformedQuoteEnv);
+        assertFalse(config.isConfigured());
+    }
 }

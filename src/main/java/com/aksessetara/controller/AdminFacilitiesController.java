@@ -80,9 +80,11 @@ public class AdminFacilitiesController {
     @FXML private VBox featureMatrixBox;
     @FXML private CheckBox publishCheckbox;
     @FXML private Label adminFormStatusLabel;
+    @FXML private Button saveFacilityBtn;
 
     @FXML private TextField newCategoryNameField;
     @FXML private TextField newCategoryDescField;
+    @FXML private Label categoryStatusLabel;
     @FXML private TableView<FacilityCategory> categoryTable;
     @FXML private TableColumn<FacilityCategory, String> colCatName;
     @FXML private TableColumn<FacilityCategory, String> colCatDesc;
@@ -90,6 +92,7 @@ public class AdminFacilitiesController {
     @FXML private TextField newFeatureCodeField;
     @FXML private TextField newFeatureNameField;
     @FXML private TextField newFeatureDescField;
+    @FXML private Label featureStatusLabel;
     @FXML private TableView<AccessibilityFeature> featureTable;
     @FXML private TableColumn<AccessibilityFeature, String> colFeatCode;
     @FXML private TableColumn<AccessibilityFeature, String> colFeatName;
@@ -112,17 +115,16 @@ public class AdminFacilitiesController {
         this.facilityService = context.getFacilityService();
         this.mapService = context.getMapService();
 
-        colName.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getFacilityName()));
-        colCategory.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getCategoryName()));
-        colStatus.setCellValueFactory(data -> new SimpleStringProperty(
-                data.getValue().getPublicationStatus() == PublicationStatus.PUBLISHED ? "✓ Published" : "? Draft"));
+        colName.setCellValueFactory(data -> new SimpleStringProperty(safe(data.getValue().getFacilityName())));
+        colCategory.setCellValueFactory(data -> new SimpleStringProperty(safe(data.getValue().getCategoryName())));
+        colStatus.setCellValueFactory(data -> new SimpleStringProperty(formatPublicationStatus(data.getValue().getPublicationStatus())));
 
-        colCatName.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getCategoryName()));
-        colCatDesc.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getDescription()));
+        colCatName.setCellValueFactory(data -> new SimpleStringProperty(safe(data.getValue().getCategoryName())));
+        colCatDesc.setCellValueFactory(data -> new SimpleStringProperty(safe(data.getValue().getDescription())));
 
-        colFeatCode.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getFeatureCode()));
-        colFeatName.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getFeatureName()));
-        colFeatDesc.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getDescription()));
+        colFeatCode.setCellValueFactory(data -> new SimpleStringProperty(safe(data.getValue().getFeatureCode())));
+        colFeatName.setCellValueFactory(data -> new SimpleStringProperty(safe(data.getValue().getFeatureName())));
+        colFeatDesc.setCellValueFactory(data -> new SimpleStringProperty(safe(data.getValue().getDescription())));
 
         facilityTable.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
@@ -133,8 +135,38 @@ public class AdminFacilitiesController {
         reloadAll();
     }
 
+    private static String safe(String value) {
+        return value != null ? value : "";
+    }
+
+    private static String rootMessage(Throwable err) {
+        if (err == null) {
+            return "Terjadi kesalahan.";
+        }
+        Throwable cause = err.getCause() != null ? err.getCause() : err;
+        return cause.getMessage() != null && !cause.getMessage().isBlank()
+                ? cause.getMessage()
+                : cause.getClass().getSimpleName();
+    }
+
+    private static String formatPublicationStatus(PublicationStatus status) {
+        if (status == PublicationStatus.PUBLISHED) {
+            return "✓ Published";
+        }
+        if (status == PublicationStatus.ARCHIVED) {
+            return "× Archived";
+        }
+        return "? Draft";
+    }
+
     private void reloadAll() {
-        facilityService.getCategoriesAsync().thenAccept(cats -> AsyncUiRunner.runOnUi(() -> {
+        facilityService.getCategoriesAsync().whenComplete((cats, err) -> AsyncUiRunner.runOnUi(() -> {
+            if (err != null || cats == null) {
+                if (categoryStatusLabel != null) {
+                    categoryStatusLabel.setText("×  Gagal memuat kategori: " + rootMessage(err));
+                }
+                return;
+            }
             categoryInput.setItems(FXCollections.observableArrayList(cats));
             if (!cats.isEmpty() && categoryInput.getValue() == null) {
                 categoryInput.getSelectionModel().selectFirst();
@@ -143,16 +175,29 @@ public class AdminFacilitiesController {
             kpiCategoryLabel.setText(String.valueOf(cats.size()));
         }));
 
-        facilityService.getFeaturesAsync().thenAccept(feats -> AsyncUiRunner.runOnUi(() -> {
+        facilityService.getFeaturesAsync().whenComplete((feats, err) -> AsyncUiRunner.runOnUi(() -> {
+            if (err != null || feats == null) {
+                if (featureStatusLabel != null) {
+                    featureStatusLabel.setText("×  Gagal memuat fitur: " + rootMessage(err));
+                }
+                return;
+            }
             this.masterFeatures = feats;
             featureTable.setItems(FXCollections.observableArrayList(feats));
             rebuildFeatureMatrix();
         }));
 
-        mapService.loadMapSnapshotAsync(null).thenAccept(snapshot -> AsyncUiRunner.runOnUi(() ->
-                kpiPresenceLabel.setText(String.valueOf(snapshot.presencePoints().size()))));
+        mapService.loadMapSnapshotAsync(null).whenComplete((snapshot, err) -> AsyncUiRunner.runOnUi(() -> {
+            if (err == null && snapshot != null) {
+                kpiPresenceLabel.setText(String.valueOf(snapshot.presencePoints().size()));
+            }
+        }));
 
-        facilityService.getAllFacilitiesAdminAsync().thenAccept(list -> AsyncUiRunner.runOnUi(() -> {
+        facilityService.getAllFacilitiesAdminAsync().whenComplete((list, err) -> AsyncUiRunner.runOnUi(() -> {
+            if (err != null || list == null) {
+                adminFormStatusLabel.setText("×  Gagal memuat daftar fasilitas: " + rootMessage(err));
+                return;
+            }
             this.allFacilities = list;
             kpiTotalLabel.setText(String.valueOf(list.size()));
             long publishedCount = list.stream()
@@ -266,11 +311,16 @@ public class AdminFacilitiesController {
     private void handleDeleteSelectedFacility() {
         Facility selected = facilityTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
+            adminFormStatusLabel.setText("×  Pilih fasilitas di tabel terlebih dahulu untuk dihapus.");
             return;
         }
         facilityService.deleteFacilityAsync(selected.getFacilityId())
-                .thenRun(() -> AsyncUiRunner.runOnUi(() -> {
-                    adminFormStatusLabel.setText("✓  Fasilitas dihapus.");
+                .whenComplete((v, err) -> AsyncUiRunner.runOnUi(() -> {
+                    if (err != null) {
+                        adminFormStatusLabel.setText("×  Gagal menghapus fasilitas: " + rootMessage(err));
+                        return;
+                    }
+                    adminFormStatusLabel.setText("✓  Fasilitas berhasil dihapus.");
                     handleResetForm();
                     reloadAll();
                 }));
@@ -332,14 +382,27 @@ public class AdminFacilitiesController {
             adminFormStatusLabel.setText("×  Latitude dan Longitude harus berupa angka desimal.");
             return;
         }
-
-        Facility facility = editingFacility != null ? editingFacility : new Facility();
-        facility.setFacilityName(nameInput.getText());
-        FacilityCategory cat = categoryInput.getValue();
-        if (cat != null) {
-            facility.setCategoryId(cat.getCategoryId());
-            facility.setCategoryName(cat.getCategoryName());
+        if (lat < -90.0 || lat > 90.0 || lng < -180.0 || lng > 180.0) {
+            adminFormStatusLabel.setText("×  Koordinat di luar batas valid (Lat -90..90, Lng -180..180).");
+            return;
         }
+
+        FacilityCategory cat = categoryInput.getValue();
+        if (cat == null) {
+            adminFormStatusLabel.setText("×  Kategori fasilitas wajib dipilih.");
+            return;
+        }
+
+        // Build a fresh payload so failed saves never mutate the TableView row in place
+        Facility facility = new Facility();
+        if (editingFacility != null) {
+            facility.setFacilityId(editingFacility.getFacilityId());
+            facility.setDescription(editingFacility.getDescription());
+            facility.setCreatedAt(editingFacility.getCreatedAt());
+        }
+        facility.setFacilityName(nameInput.getText());
+        facility.setCategoryId(cat.getCategoryId());
+        facility.setCategoryName(cat.getCategoryName());
         facility.setCity(cityInput.getText());
         facility.setAddress(addressInput.getText());
         facility.setPhone(phoneInput.getText());
@@ -350,15 +413,22 @@ public class AdminFacilitiesController {
         List<FacilityAccessibility> items = new ArrayList<>();
         for (AccessibilityFeature feat : masterFeatures) {
             ComboBox<AvailabilityStatus> combo = featureStatusSelectors.get(feat.getFeatureId());
-            AvailabilityStatus status = combo != null ? combo.getValue() : AvailabilityStatus.UNKNOWN;
+            AvailabilityStatus status = combo != null && combo.getValue() != null
+                    ? combo.getValue() : AvailabilityStatus.UNKNOWN;
             items.add(new FacilityAccessibility(
                     facility.getFacilityId(), feat.getFeatureId(), feat.getFeatureCode(), feat.getFeatureName(), status, ""));
         }
         facility.setAccessibilityItems(items);
 
+        if (saveFacilityBtn != null) {
+            saveFacilityBtn.setDisable(true);
+        }
         facilityService.saveFacilityAsync(facility).whenComplete((saved, err) -> AsyncUiRunner.runOnUi(() -> {
+            if (saveFacilityBtn != null) {
+                saveFacilityBtn.setDisable(false);
+            }
             if (err != null) {
-                adminFormStatusLabel.setText("×  " + err.getMessage());
+                adminFormStatusLabel.setText("×  " + rootMessage(err));
                 return;
             }
             adminFormStatusLabel.setText("✓  Titik fasilitas berhasil disimpan.");
@@ -379,14 +449,26 @@ public class AdminFacilitiesController {
 
         double baseLat = AppConfig.DEFAULT_LATITUDE;
         double baseLng = AppConfig.DEFAULT_LONGITUDE;
+        try {
+            double parsedLat = Double.parseDouble(latInput.getText().trim());
+            double parsedLng = Double.parseDouble(lngInput.getText().trim());
+            if (parsedLat >= -90.0 && parsedLat <= 90.0 && parsedLng >= -180.0 && parsedLng <= 180.0) {
+                baseLat = parsedLat;
+                baseLng = parsedLng;
+            }
+        } catch (NumberFormatException ignored) {
+            // Keep Jakarta Pusat defaults when inputs are blank or invalid
+        }
         double scale = 11500.0;
 
         drawPickerCanvas(canvas, baseLat, baseLng);
 
+        final double centerLat = baseLat;
+        final double centerLng = baseLng;
         final double[] chosen = {baseLat, baseLng};
         canvas.setOnMouseClicked(e -> {
-            chosen[0] = baseLat - (e.getY() - 190.0) / scale;
-            chosen[1] = baseLng + (e.getX() - 280.0) / scale;
+            chosen[0] = centerLat - (e.getY() - 190.0) / scale;
+            chosen[1] = centerLng + (e.getX() - 280.0) / scale;
             drawPickerCanvas(canvas, chosen[0], chosen[1]);
             GraphicsContext gc = canvas.getGraphicsContext2D();
             gc.setFill(Color.web("#00105B"));
@@ -433,21 +515,43 @@ public class AdminFacilitiesController {
     private void handleSaveCategory() {
         FacilityCategory cat = new FacilityCategory(0, newCategoryNameField.getText(), newCategoryDescField.getText());
         facilityService.saveCategoryAsync(cat).whenComplete((saved, err) -> AsyncUiRunner.runOnUi(() -> {
-            if (err == null) {
-                newCategoryNameField.clear();
-                newCategoryDescField.clear();
-                reloadAll();
+            if (err != null) {
+                if (categoryStatusLabel != null) {
+                    categoryStatusLabel.setText("×  " + rootMessage(err));
+                }
+                return;
             }
+            newCategoryNameField.clear();
+            newCategoryDescField.clear();
+            if (categoryStatusLabel != null) {
+                categoryStatusLabel.setText("✓  Kategori berhasil ditambahkan.");
+            }
+            reloadAll();
         }));
     }
 
     @FXML
     private void handleDeleteCategory() {
         FacilityCategory selected = categoryTable.getSelectionModel().getSelectedItem();
-        if (selected != null) {
-            facilityService.deleteCategoryAsync(selected.getCategoryId())
-                    .thenRun(() -> AsyncUiRunner.runOnUi(this::reloadAll));
+        if (selected == null) {
+            if (categoryStatusLabel != null) {
+                categoryStatusLabel.setText("×  Pilih kategori yang ingin dihapus terlebih dahulu.");
+            }
+            return;
         }
+        facilityService.deleteCategoryAsync(selected.getCategoryId())
+                .whenComplete((v, err) -> AsyncUiRunner.runOnUi(() -> {
+                    if (err != null) {
+                        if (categoryStatusLabel != null) {
+                            categoryStatusLabel.setText("×  Gagal menghapus kategori: " + rootMessage(err));
+                        }
+                        return;
+                    }
+                    if (categoryStatusLabel != null) {
+                        categoryStatusLabel.setText("✓  Kategori berhasil dihapus.");
+                    }
+                    reloadAll();
+                }));
     }
 
     @FXML
@@ -455,21 +559,43 @@ public class AdminFacilitiesController {
         AccessibilityFeature feat = new AccessibilityFeature(
                 0, newFeatureCodeField.getText(), newFeatureNameField.getText(), newFeatureDescField.getText());
         facilityService.saveFeatureAsync(feat).whenComplete((saved, err) -> AsyncUiRunner.runOnUi(() -> {
-            if (err == null) {
-                newFeatureCodeField.clear();
-                newFeatureNameField.clear();
-                newFeatureDescField.clear();
-                reloadAll();
+            if (err != null) {
+                if (featureStatusLabel != null) {
+                    featureStatusLabel.setText("×  " + rootMessage(err));
+                }
+                return;
             }
+            newFeatureCodeField.clear();
+            newFeatureNameField.clear();
+            newFeatureDescField.clear();
+            if (featureStatusLabel != null) {
+                featureStatusLabel.setText("✓  Fitur aksesibilitas berhasil ditambahkan.");
+            }
+            reloadAll();
         }));
     }
 
     @FXML
     private void handleDeleteFeature() {
         AccessibilityFeature selected = featureTable.getSelectionModel().getSelectedItem();
-        if (selected != null) {
-            facilityService.deleteFeatureAsync(selected.getFeatureId())
-                    .thenRun(() -> AsyncUiRunner.runOnUi(this::reloadAll));
+        if (selected == null) {
+            if (featureStatusLabel != null) {
+                featureStatusLabel.setText("×  Pilih fitur aksesibilitas yang ingin dihapus terlebih dahulu.");
+            }
+            return;
         }
+        facilityService.deleteFeatureAsync(selected.getFeatureId())
+                .whenComplete((v, err) -> AsyncUiRunner.runOnUi(() -> {
+                    if (err != null) {
+                        if (featureStatusLabel != null) {
+                            featureStatusLabel.setText("×  Gagal menghapus fitur: " + rootMessage(err));
+                        }
+                        return;
+                    }
+                    if (featureStatusLabel != null) {
+                        featureStatusLabel.setText("✓  Fitur aksesibilitas berhasil dihapus.");
+                    }
+                    reloadAll();
+                }));
     }
 }

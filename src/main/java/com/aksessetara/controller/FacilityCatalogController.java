@@ -70,6 +70,12 @@ public class FacilityCatalogController {
     @FXML
     private VBox loadingBox;
 
+    @FXML
+    private VBox errorStateBox;
+
+    @FXML
+    private Label errorStateMessage;
+
     private FacilityService facilityService;
     private MapService mapService;
     private MainShellController mainShellController;
@@ -100,14 +106,25 @@ public class FacilityCatalogController {
         }
     }
 
+    @FXML
+    private void handleRetryLoad() {
+        loadData();
+    }
+
     private void loadData() {
+        showError(false, null);
+        showEmpty(false);
         setLoading(true);
         facilityService.getCategoriesAsync()
-                .thenAccept(categories -> AsyncUiRunner.runOnUi(() -> {
+                .whenComplete((categories, error) -> AsyncUiRunner.runOnUi(() -> {
                     List<String> names = new ArrayList<>();
                     names.add("Semua kategori");
-                    for (FacilityCategory c : categories) {
-                        names.add(c.getCategoryName());
+                    if (error == null && categories != null) {
+                        for (FacilityCategory c : categories) {
+                            if (c.getCategoryName() != null && !c.getCategoryName().isBlank()) {
+                                names.add(c.getCategoryName());
+                            }
+                        }
                     }
                     categoryCombo.setItems(FXCollections.observableArrayList(names));
                     categoryCombo.getSelectionModel().selectFirst();
@@ -117,7 +134,11 @@ public class FacilityCatalogController {
                 .whenComplete((facilities, error) -> AsyncUiRunner.runOnUi(() -> {
                     setLoading(false);
                     if (error != null || facilities == null) {
-                        showEmpty(true);
+                        Throwable cause = error != null && error.getCause() != null ? error.getCause() : error;
+                        String msg = cause != null && cause.getMessage() != null
+                                ? cause.getMessage()
+                                : "Periksa koneksi Anda lalu coba muat ulang.";
+                        showError(true, msg);
                         return;
                     }
                     this.allFacilities = facilities;
@@ -183,7 +204,7 @@ public class FacilityCatalogController {
                 facility.getLatitude(), facility.getLongitude());
 
         HBox topRow = new HBox(8.0);
-        Label catBadge = new Label(facility.getCategoryName());
+        Label catBadge = new Label(facility.getCategoryName() != null ? facility.getCategoryName() : "Fasilitas");
         catBadge.getStyleClass().add("badge-session");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -191,23 +212,25 @@ public class FacilityCatalogController {
         distLabel.getStyleClass().add("caption-text");
         topRow.getChildren().addAll(catBadge, spacer, distLabel);
 
-        Label titleLabel = new Label(facility.getFacilityName());
+        Label titleLabel = new Label(facility.getFacilityName() != null ? facility.getFacilityName() : "Tanpa nama");
         titleLabel.getStyleClass().add("heading-md");
         titleLabel.setWrapText(true);
 
-        Label cityLabel = new Label(facility.getCity());
+        Label cityLabel = new Label(facility.getCity() != null ? facility.getCity() : "");
         cityLabel.getStyleClass().add("caption-text");
 
         FlowPane badges = new FlowPane(6.0, 6.0);
         int shown = 0;
         for (FacilityAccessibility item : facility.getAccessibilityItems()) {
             if (shown >= 3) break;
-            String prefix = item.getAvailability() == AvailabilityStatus.AVAILABLE ? "✓ "
-                    : (item.getAvailability() == AvailabilityStatus.UNAVAILABLE ? "× " : "? ");
-            Label chip = new Label(prefix + item.getFeatureName());
-            if (item.getAvailability() == AvailabilityStatus.AVAILABLE) {
+            AvailabilityStatus status = item.getAvailability() != null
+                    ? item.getAvailability() : AvailabilityStatus.UNKNOWN;
+            String prefix = status == AvailabilityStatus.AVAILABLE ? "✓ "
+                    : (status == AvailabilityStatus.UNAVAILABLE ? "× " : "? ");
+            Label chip = new Label(prefix + (item.getFeatureName() != null ? item.getFeatureName() : ""));
+            if (status == AvailabilityStatus.AVAILABLE) {
                 chip.getStyleClass().add("badge-available");
-            } else if (item.getAvailability() == AvailabilityStatus.UNAVAILABLE) {
+            } else if (status == AvailabilityStatus.UNAVAILABLE) {
                 chip.getStyleClass().add("badge-unavailable");
             } else {
                 chip.getStyleClass().add("badge-unknown");
@@ -226,6 +249,22 @@ public class FacilityCatalogController {
 
         card.getChildren().addAll(topRow, titleLabel, cityLabel, badges, detailBtn);
         return card;
+    }
+
+    private void showError(boolean visible, String message) {
+        if (errorStateBox != null) {
+            errorStateBox.setVisible(visible);
+            errorStateBox.setManaged(visible);
+        }
+        if (errorStateMessage != null && message != null) {
+            errorStateMessage.setText(message);
+        }
+        if (visible) {
+            gridScroll.setVisible(false);
+            gridScroll.setManaged(false);
+            emptyStateBox.setVisible(false);
+            emptyStateBox.setManaged(false);
+        }
     }
 
     private void showEmpty(boolean empty) {

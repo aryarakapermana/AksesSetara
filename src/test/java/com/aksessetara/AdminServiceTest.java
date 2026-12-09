@@ -3,6 +3,7 @@ package com.aksessetara;
 import com.aksessetara.enums.AccessibilityPreference;
 import com.aksessetara.enums.PublicationStatus;
 import com.aksessetara.enums.ReportStatus;
+import com.aksessetara.model.AccessibilityFeature;
 import com.aksessetara.model.Facility;
 import com.aksessetara.model.Report;
 import com.aksessetara.repository.fallback.SimulationAuthRepository;
@@ -11,6 +12,7 @@ import com.aksessetara.repository.fallback.SimulationFacilityRepository;
 import com.aksessetara.repository.fallback.SimulationReportRepository;
 import com.aksessetara.service.AdminReportService;
 import com.aksessetara.service.AuthService;
+import com.aksessetara.service.FacilityService;
 import com.aksessetara.service.SessionManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,5 +66,32 @@ class AdminServiceTest {
         Facility rsBudi = facRepo.findById(3L).orElseThrow();
         assertEquals(PublicationStatus.PUBLISHED, rsBudi.getPublicationStatus());
         assertFalse(adminReportService.getHistoryAsync(1L).join().isEmpty());
+    }
+
+    @Test
+    void memberCannotMutateFacilitiesAndAdminValidatesCoordinatesAndFeatureCode() {
+        FacilityService facilityService = new FacilityService(new SimulationFacilityRepository(store), sessionManager);
+        authService.register("Member Uji", "member-fac@example.com", "123456", AccessibilityPreference.WHEELCHAIR);
+
+        Facility sample = new Facility();
+        sample.setFacilityName("Halte Uji");
+        sample.setLatitude(-6.19);
+        sample.setLongitude(106.82);
+
+        CompletionException memberEx = assertThrows(CompletionException.class,
+                () -> facilityService.saveFacilityAsync(sample).join());
+        assertInstanceOf(SecurityException.class, memberEx.getCause());
+
+        authService.login("admin@aksessetara.id", "admin123", false);
+
+        sample.setLatitude(99.0);
+        CompletionException latEx = assertThrows(CompletionException.class,
+                () -> facilityService.saveFacilityAsync(sample).join());
+        assertInstanceOf(IllegalArgumentException.class, latEx.getCause());
+
+        AccessibilityFeature invalidFeat = new AccessibilityFeature(0, "   ", "Ramp Baru", "");
+        CompletionException featEx = assertThrows(CompletionException.class,
+                () -> facilityService.saveFeatureAsync(invalidFeat).join());
+        assertInstanceOf(IllegalArgumentException.class, featEx.getCause());
     }
 }

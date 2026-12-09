@@ -8,6 +8,7 @@ import com.aksessetara.model.Facility;
 import com.aksessetara.model.FacilityAccessibility;
 import com.aksessetara.model.PresencePoint;
 import com.aksessetara.service.MapService;
+import com.aksessetara.service.PreferenceService;
 import com.aksessetara.util.AsyncUiRunner;
 import com.aksessetara.util.DistanceCalculator;
 import com.google.gson.Gson;
@@ -136,11 +137,13 @@ public class DashboardMapsController {
 
     private MainShellController mainShellController;
     private MapService mapService;
+    private PreferenceService preferenceService;
     private WebEngine webEngine;
     private boolean leafletReady;
     private boolean schematicMode;
     private boolean moveLocationMode;
     private double schematicZoom = 1.0;
+    private double[] pendingCenterCoords;
 
     private List<Facility> currentFacilities = List.of();
     private List<PresencePoint> currentPresencePoints = List.of();
@@ -156,7 +159,9 @@ public class DashboardMapsController {
 
     @FXML
     private void initialize() {
-        this.mapService = AppContext.getInstance().getMapService();
+        AppContext context = AppContext.getInstance();
+        this.mapService = context.getMapService();
+        this.preferenceService = context.getPreferenceService();
 
         cityCombo.setItems(FXCollections.observableArrayList(MapService.CITY_PRESETS.keySet()));
         cityCombo.getSelectionModel().select(mapService.getSelectedCity());
@@ -179,20 +184,22 @@ public class DashboardMapsController {
         webEngine = mapWebView.getEngine();
         mapContainer.widthProperty().addListener((obs, o, n) -> {
             if (leafletReady && !schematicMode) {
-                webEngine.executeScript("invalidateMapSize()");
+                execJs("invalidateMapSize()");
             }
         });
         mapContainer.heightProperty().addListener((obs, o, n) -> {
             if (leafletReady && !schematicMode) {
-                webEngine.executeScript("invalidateMapSize()");
+                execJs("invalidateMapSize()");
             }
         });
 
         webEngine.getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
             if (newState == Worker.State.SUCCEEDED) {
-                JSObject window = (JSObject) webEngine.executeScript("window");
-                window.setMember("javaBridge", jsBridge);
-                Object ready = webEngine.executeScript(String.format(Locale.US,
+                Object winObj = execJs("window");
+                if (winObj instanceof JSObject window) {
+                    window.setMember("javaBridge", jsBridge);
+                }
+                Object ready = execJs(String.format(Locale.US,
                         "initMap(%.6f, %.6f)", mapService.getUserLatitude(), mapService.getUserLongitude()));
                 if (Boolean.TRUE.equals(ready)) {
                     leafletReady = true;
@@ -214,6 +221,21 @@ public class DashboardMapsController {
         }
     }
 
+    private Object execJs(String script) {
+        if (webEngine == null) {
+            return null;
+        }
+        try {
+            return webEngine.executeScript(script);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private static String safe(String value) {
+        return value != null ? value : "";
+    }
+
     public void refreshData(String searchQuery) {
         mapService.loadMapSnapshotAsync(searchQuery)
                 .whenComplete((snapshot, error) -> AsyncUiRunner.runOnUi(() -> {
@@ -229,8 +251,8 @@ public class DashboardMapsController {
                     presenceCountLabel.setText(String.valueOf(currentPresencePoints.size()));
 
                     if (nearestFacility != null) {
-                        nearestNameLabel.setText(nearestFacility.getFacilityName());
-                        nearestMetaLabel.setText(nearestFacility.getCategoryName() + " · "
+                        nearestNameLabel.setText(safe(nearestFacility.getFacilityName()));
+                        nearestMetaLabel.setText(safe(nearestFacility.getCategoryName()) + " · "
                                 + DistanceCalculator.formatDistance(snapshot.nearestDistanceMeters()));
                         nearestFeatureBadge.setText(nearestFacility.hasAvailableFeature("RAMP")
                                 ? "✓  Ramp tersedia"
@@ -238,6 +260,7 @@ public class DashboardMapsController {
                     } else {
                         nearestNameLabel.setText("Belum ada fasilitas");
                         nearestMetaLabel.setText("Ubah pencarian atau kota");
+                        nearestFeatureBadge.setText("?  Tidak ada hasil");
                     }
 
                     pushAllDataToLeaflet();
@@ -253,8 +276,10 @@ public class DashboardMapsController {
                     OsmApiClient.GeocodeResult geo = resultOpt.get();
                     mapStatusLabel.setText("Lokasi ditemukan: " + geo.displayName());
                     if (leafletReady && !schematicMode) {
-                        webEngine.executeScript(String.format(Locale.US, "recenter(%.6f, %.6f)",
+                        execJs(String.format(Locale.US, "recenter(%.6f, %.6f)",
                                 geo.latitude(), geo.longitude()));
+                    } else {
+                        pendingCenterCoords = new double[]{geo.latitude(), geo.longitude()};
                     }
                 }
             }));
@@ -267,8 +292,10 @@ public class DashboardMapsController {
         }
         openFacilityDrawer(facility);
         if (leafletReady && !schematicMode) {
-            webEngine.executeScript(String.format(Locale.US, "recenter(%.6f, %.6f)",
+            execJs(String.format(Locale.US, "recenter(%.6f, %.6f)",
                     facility.getLatitude(), facility.getLongitude()));
+        } else {
+            pendingCenterCoords = new double[]{facility.getLatitude(), facility.getLongitude()};
         }
     }
 
@@ -277,46 +304,56 @@ public class DashboardMapsController {
             return;
         }
         openFacilityDrawer(facility);
-        drawRouteTo(facility.getLatitude(), facility.getLongitude(), facility.getFacilityName());
+        drawRouteTo(facility.getLatitude(), facility.getLongitude(), safe(facility.getFacilityName()));
     }
 
     private void pushAllDataToLeaflet() {
         if (!leafletReady) {
             return;
         }
-        webEngine.executeScript(String.format(Locale.US, "setUserLocation(%.6f, %.6f)",
+        execJs(String.format(Locale.US, "setUserLocation(%.6f, %.6f)",
                 mapService.getUserLatitude(), mapService.getUserLongitude()));
 
         List<Map<String, Object>> facPayload = new ArrayList<>();
         for (Facility f : currentFacilities) {
-            facPayload.add(Map.of(
-                    "id", f.getFacilityId(),
-                    "name", f.getFacilityName(),
-                    "lat", f.getLatitude(),
-                    "lng", f.getLongitude(),
-                    "symbol", symbolForCategory(f.getCategoryName())
-            ));
+            Map<String, Object> item = new java.util.HashMap<>();
+            item.put("id", f.getFacilityId());
+            item.put("name", safe(f.getFacilityName()));
+            item.put("lat", f.getLatitude());
+            item.put("lng", f.getLongitude());
+            item.put("symbol", symbolForCategory(f.getCategoryName()));
+            facPayload.add(item);
         }
 
         List<Map<String, Object>> presPayload = new ArrayList<>();
         for (PresencePoint p : currentPresencePoints) {
             double dist = DistanceCalculator.distanceMeters(
                     mapService.getUserLatitude(), mapService.getUserLongitude(), p.getLatitude(), p.getLongitude());
-            presPayload.add(Map.of(
-                    "id", p.getPresenceIdHash(),
-                    "label", p.getAccessibilityPreference().getLabel(),
-                    "distance", DistanceCalculator.formatDistance(dist),
-                    "lat", p.getLatitude(),
-                    "lng", p.getLongitude()
-            ));
+            Map<String, Object> item = new java.util.HashMap<>();
+            item.put("id", safe(p.getPresenceIdHash()));
+            item.put("label", p.getAccessibilityPreference() != null
+                    ? p.getAccessibilityPreference().getLabel() : "Pengguna disabilitas");
+            item.put("distance", DistanceCalculator.formatDistance(dist));
+            item.put("lat", p.getLatitude());
+            item.put("lng", p.getLongitude());
+            presPayload.add(item);
         }
 
         String facJson = GSON.toJson(facPayload);
         String presJson = GSON.toJson(presPayload);
-        webEngine.executeScript("setFacilities(" + GSON.toJson(facJson) + ")");
-        webEngine.executeScript("setPresencePoints(" + GSON.toJson(presJson) + ")");
-        webEngine.executeScript("setLayerVisibility(" + toggleFacilitiesBtn.isSelected()
+        execJs("setFacilities(" + GSON.toJson(facJson) + ")");
+        execJs("setPresencePoints(" + GSON.toJson(presJson) + ")");
+        execJs("setLayerVisibility(" + toggleFacilitiesBtn.isSelected()
                 + ", " + togglePresenceBtn.isSelected() + ")");
+
+        if (currentRouteCoords != null && currentRouteCoords.size() >= 2) {
+            String routeJson = GSON.toJson(currentRouteCoords);
+            execJs("drawRoute(" + GSON.toJson(routeJson) + ")");
+        } else if (pendingCenterCoords != null) {
+            execJs(String.format(Locale.US, "recenter(%.6f, %.6f)",
+                    pendingCenterCoords[0], pendingCenterCoords[1]));
+            pendingCenterCoords = null;
+        }
     }
 
     @FXML
@@ -324,9 +361,10 @@ public class DashboardMapsController {
         String city = cityCombo.getValue();
         mapService.selectCityPreset(city);
         currentRouteCoords = List.of();
+        pendingCenterCoords = null;
         if (leafletReady && !schematicMode) {
-            webEngine.executeScript("clearRoute()");
-            webEngine.executeScript(String.format(Locale.US, "recenter(%.6f, %.6f)",
+            execJs("clearRoute()");
+            execJs(String.format(Locale.US, "recenter(%.6f, %.6f)",
                     mapService.getUserLatitude(), mapService.getUserLongitude()));
         }
         refreshData(null);
@@ -335,7 +373,7 @@ public class DashboardMapsController {
     @FXML
     private void handleLayerToggle() {
         if (leafletReady && !schematicMode) {
-            webEngine.executeScript("setLayerVisibility(" + toggleFacilitiesBtn.isSelected()
+            execJs("setLayerVisibility(" + toggleFacilitiesBtn.isSelected()
                     + ", " + togglePresenceBtn.isSelected() + ")");
         }
         drawSchematicMap();
@@ -383,7 +421,7 @@ public class DashboardMapsController {
             schematicZoom = Math.min(2.0, schematicZoom + 0.2);
             drawSchematicMap();
         } else if (leafletReady) {
-            webEngine.executeScript("zoomIn()");
+            execJs("zoomIn()");
         }
     }
 
@@ -393,7 +431,7 @@ public class DashboardMapsController {
             schematicZoom = Math.max(0.6, schematicZoom - 0.2);
             drawSchematicMap();
         } else if (leafletReady) {
-            webEngine.executeScript("zoomOut()");
+            execJs("zoomOut()");
         }
     }
 
@@ -403,7 +441,7 @@ public class DashboardMapsController {
             schematicZoom = 1.0;
             drawSchematicMap();
         } else if (leafletReady) {
-            webEngine.executeScript(String.format(Locale.US, "recenter(%.6f, %.6f)",
+            execJs(String.format(Locale.US, "recenter(%.6f, %.6f)",
                     mapService.getUserLatitude(), mapService.getUserLongitude()));
         }
     }
@@ -462,7 +500,7 @@ public class DashboardMapsController {
 
                     if (leafletReady && !schematicMode) {
                         String json = GSON.toJson(route.coordinates());
-                        webEngine.executeScript("drawRoute(" + GSON.toJson(json) + ")");
+                        execJs("drawRoute(" + GSON.toJson(json) + ")");
                     } else {
                         drawSchematicMap();
                     }
@@ -636,7 +674,8 @@ public class DashboardMapsController {
             mapService.setUserLocation(newLat, newLng);
             moveLocationMode = false;
             moveLocationBtn.setText("◎  Geser Lokasi Anda");
-            refreshData(null);
+            preferenceService.syncPresenceLocationIfSharedAsync()
+                    .whenComplete((v, err) -> AsyncUiRunner.runOnUi(() -> refreshData(null)));
             return;
         }
 
@@ -688,16 +727,6 @@ public class DashboardMapsController {
      */
     public class JsBridge {
 
-        public void onMapReady() {
-            AsyncUiRunner.runOnUi(() -> {
-                leafletReady = true;
-                if (!schematicMode) {
-                    mapStatusLabel.setText("Peta OpenStreetMap Aktif");
-                    pushAllDataToLeaflet();
-                }
-            });
-        }
-
         public void onMapOffline() {
             AsyncUiRunner.runOnUi(() -> enableSchematicMode("Mode Offline · Peta Skematik"));
         }
@@ -727,7 +756,8 @@ public class DashboardMapsController {
                     moveLocationMode = false;
                     moveLocationBtn.setText("◎  Geser Lokasi Anda");
                     mapStatusLabel.setText("Lokasi Anda dipindahkan.");
-                    refreshData(null);
+                    preferenceService.syncPresenceLocationIfSharedAsync()
+                            .whenComplete((v, err) -> AsyncUiRunner.runOnUi(() -> refreshData(null)));
                 }
             });
         }

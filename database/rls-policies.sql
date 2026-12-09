@@ -23,37 +23,58 @@ AS $$
   );
 $$;
 
+-- Helper: read current user role safely without triggering RLS recursion
+CREATE OR REPLACE FUNCTION public.current_user_role()
+RETURNS TEXT
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT role FROM public.users WHERE user_id = auth.uid();
+$$;
+
 -- 1. users policies (member can only read/update self, cannot elevate role)
+DROP POLICY IF EXISTS "users_select_self_or_admin" ON public.users;
 CREATE POLICY "users_select_self_or_admin" ON public.users
   FOR SELECT USING (auth.uid() = user_id OR public.is_admin());
 
+DROP POLICY IF EXISTS "users_insert_self_member" ON public.users;
 CREATE POLICY "users_insert_self_member" ON public.users
   FOR INSERT WITH CHECK (auth.uid() = user_id AND role = 'MEMBER');
 
+DROP POLICY IF EXISTS "users_update_self_no_role_change" ON public.users;
 CREATE POLICY "users_update_self_no_role_change" ON public.users
   FOR UPDATE USING (auth.uid() = user_id)
   WITH CHECK (
     auth.uid() = user_id
-    AND role = (SELECT role FROM public.users WHERE user_id = auth.uid())
+    AND role = public.current_user_role()
   );
 
 -- 2. facility_categories & accessibility_features (public read, admin write)
+DROP POLICY IF EXISTS "categories_public_read" ON public.facility_categories;
 CREATE POLICY "categories_public_read" ON public.facility_categories
   FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "categories_admin_write" ON public.facility_categories;
 CREATE POLICY "categories_admin_write" ON public.facility_categories
   FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
+DROP POLICY IF EXISTS "features_public_read" ON public.accessibility_features;
 CREATE POLICY "features_public_read" ON public.accessibility_features
   FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "features_admin_write" ON public.accessibility_features;
 CREATE POLICY "features_admin_write" ON public.accessibility_features
   FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- 3. facilities & facility_accessibility (published public read, admin full CRUD)
+DROP POLICY IF EXISTS "facilities_read_published_or_admin" ON public.facilities;
 CREATE POLICY "facilities_read_published_or_admin" ON public.facilities
   FOR SELECT USING (publication_status = 'PUBLISHED' OR public.is_admin());
+DROP POLICY IF EXISTS "facilities_admin_write" ON public.facilities;
 CREATE POLICY "facilities_admin_write" ON public.facilities
   FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
+DROP POLICY IF EXISTS "facility_access_read" ON public.facility_accessibility;
 CREATE POLICY "facility_access_read" ON public.facility_accessibility
   FOR SELECT USING (
     EXISTS (
@@ -62,13 +83,16 @@ CREATE POLICY "facility_access_read" ON public.facility_accessibility
         AND (f.publication_status = 'PUBLISHED' OR public.is_admin())
     )
   );
+DROP POLICY IF EXISTS "facility_access_admin_write" ON public.facility_accessibility;
 CREATE POLICY "facility_access_admin_write" ON public.facility_accessibility
   FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- 4. reports & report_status_history (exclusively ADMIN)
+DROP POLICY IF EXISTS "reports_admin_only" ON public.reports;
 CREATE POLICY "reports_admin_only" ON public.reports
   FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
+DROP POLICY IF EXISTS "report_history_admin_only" ON public.report_status_history;
 CREATE POLICY "report_history_admin_only" ON public.report_status_history
   FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
@@ -146,3 +170,8 @@ BEGIN
   RETURN v_updated;
 END;
 $$;
+
+-- Explicit RPC execute privileges
+GRANT EXECUTE ON FUNCTION public.get_public_presence_points() TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.update_admin_report_status(BIGINT, TEXT, TEXT, BOOLEAN) FROM anon;
+GRANT EXECUTE ON FUNCTION public.update_admin_report_status(BIGINT, TEXT, TEXT, BOOLEAN) TO authenticated;

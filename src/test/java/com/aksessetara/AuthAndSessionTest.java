@@ -97,4 +97,16 @@ class AuthAndSessionTest {
                 authService.login("nadia@email.com", "salah123", true));
         assertEquals("Email atau kata sandi tidak sesuai", ex.getMessage());
     }
+
+    @Test
+    void logoutAsyncClearsSessionImmediatelyAndRefreshPreservesOfflineSession() {
+        authService.login("nadia@email.com", "aksessetara123", true);
+        Optional<UserSession> refreshed = authService.refreshSessionAsync().join();
+        assertTrue(refreshed.isPresent());
+        assertEquals("nadia@email.com", refreshed.get().getUser().getEmail());
+
+        authService.logoutAsync().join();
+        assertTrue(authService.getCurrentSession().isEmpty());
+        assertTrue(new SessionManager(testPrefs).restoreSession().isEmpty());
+    }
 }

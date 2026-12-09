@@ -64,12 +64,43 @@ public class AuthService {
         return sessionManager.restoreSession();
     }
 
+    public CompletableFuture<Optional<UserSession>> refreshSessionAsync() {
+        Optional<UserSession> existingOpt = sessionManager.getCurrentSession();
+        if (existingOpt.isEmpty()) {
+            return CompletableFuture.completedFuture(Optional.empty());
+        }
+        UserSession existing = existingOpt.get();
+        String refreshToken = existing.getRefreshToken();
+        if (refreshToken == null || refreshToken.isBlank()) {
+            return CompletableFuture.completedFuture(existingOpt);
+        }
+        return AsyncUiRunner.supplyAsync(() -> {
+            Optional<UserSession> refreshed = authRepository.refreshSession(refreshToken, existing.isRememberSession());
+            refreshed.ifPresent(sessionManager::setSession);
+            return refreshed.isPresent() ? refreshed : existingOpt;
+        });
+    }
+
     public Optional<UserSession> getCurrentSession() {
         return sessionManager.getCurrentSession();
     }
 
     public void logout() {
-        sessionManager.getCurrentSession().ifPresent(s -> authRepository.logout(s.getAccessToken()));
+        Optional<UserSession> current = sessionManager.getCurrentSession();
         sessionManager.clearSession();
+        current.ifPresent(s -> authRepository.logout(s.getAccessToken()));
+    }
+
+    public CompletableFuture<Void> logoutAsync() {
+        Optional<UserSession> current = sessionManager.getCurrentSession();
+        sessionManager.clearSession();
+        if (current.isEmpty()) {
+            return CompletableFuture.completedFuture(null);
+        }
+        String accessToken = current.get().getAccessToken();
+        return AsyncUiRunner.supplyAsync(() -> {
+            authRepository.logout(accessToken);
+            return null;
+        });
     }
 }

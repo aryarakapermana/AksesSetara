@@ -37,11 +37,12 @@ public final class JsonUtil {
 
     public static List<FacilityCategory> parseCategories(String json) {
         List<FacilityCategory> list = new ArrayList<>();
-        JsonArray arr = JsonParser.parseString(json).getAsJsonArray();
+        JsonArray arr = parseArray(json);
         for (JsonElement el : arr) {
+            if (!el.isJsonObject()) continue;
             JsonObject o = el.getAsJsonObject();
             list.add(new FacilityCategory(
-                    o.get("category_id").getAsLong(),
+                    longVal(o, "category_id"),
                     str(o, "category_name"),
                     str(o, "description")
             ));
@@ -51,11 +52,12 @@ public final class JsonUtil {
 
     public static List<AccessibilityFeature> parseFeatures(String json) {
         List<AccessibilityFeature> list = new ArrayList<>();
-        JsonArray arr = JsonParser.parseString(json).getAsJsonArray();
+        JsonArray arr = parseArray(json);
         for (JsonElement el : arr) {
+            if (!el.isJsonObject()) continue;
             JsonObject o = el.getAsJsonObject();
             list.add(new AccessibilityFeature(
-                    o.get("feature_id").getAsLong(),
+                    longVal(o, "feature_id"),
                     str(o, "feature_code"),
                     str(o, "feature_name"),
                     str(o, "description")
@@ -66,24 +68,29 @@ public final class JsonUtil {
 
     public static List<Facility> parseFacilities(String json) {
         List<Facility> list = new ArrayList<>();
-        JsonArray arr = JsonParser.parseString(json).getAsJsonArray();
+        JsonArray arr = parseArray(json);
         for (JsonElement el : arr) {
-            list.add(parseFacility(el.getAsJsonObject()));
+            if (el.isJsonObject()) {
+                list.add(parseFacility(el.getAsJsonObject()));
+            }
         }
         return list;
     }
 
     public static Facility parseFacility(JsonObject o) {
         Facility f = new Facility();
-        f.setFacilityId(o.get("facility_id").getAsLong());
-        f.setCategoryId(o.get("category_id").getAsLong());
+        if (o == null) {
+            return f;
+        }
+        f.setFacilityId(longVal(o, "facility_id"));
+        f.setCategoryId(longVal(o, "category_id"));
         f.setFacilityName(str(o, "facility_name"));
         f.setAddress(str(o, "address"));
         f.setCity(str(o, "city"));
         f.setDescription(str(o, "description"));
         f.setPhone(str(o, "phone"));
-        f.setLatitude(o.has("latitude") && !o.get("latitude").isJsonNull() ? o.get("latitude").getAsDouble() : 0.0);
-        f.setLongitude(o.has("longitude") && !o.get("longitude").isJsonNull() ? o.get("longitude").getAsDouble() : 0.0);
+        f.setLatitude(doubleVal(o, "latitude"));
+        f.setLongitude(doubleVal(o, "longitude"));
         f.setPublicationStatus(PublicationStatus.fromString(str(o, "publication_status")));
         f.setCreatedAt(str(o, "created_at"));
         f.setUpdatedAt(str(o, "updated_at"));
@@ -94,6 +101,7 @@ public final class JsonUtil {
         if (o.has("facility_accessibility") && o.get("facility_accessibility").isJsonArray()) {
             List<FacilityAccessibility> items = new ArrayList<>();
             for (JsonElement faEl : o.getAsJsonArray("facility_accessibility")) {
+                if (!faEl.isJsonObject()) continue;
                 JsonObject fa = faEl.getAsJsonObject();
                 String code = "";
                 String name = "";
@@ -104,7 +112,7 @@ public final class JsonUtil {
                 }
                 items.add(new FacilityAccessibility(
                         f.getFacilityId(),
-                        fa.get("feature_id").getAsLong(),
+                        longVal(fa, "feature_id"),
                         code,
                         name,
                         AvailabilityStatus.fromString(str(fa, "availability")),
@@ -118,14 +126,15 @@ public final class JsonUtil {
 
     public static List<PresencePoint> parsePresencePoints(String json) {
         List<PresencePoint> list = new ArrayList<>();
-        JsonArray arr = JsonParser.parseString(json).getAsJsonArray();
+        JsonArray arr = parseArray(json);
         for (JsonElement el : arr) {
+            if (!el.isJsonObject()) continue;
             JsonObject o = el.getAsJsonObject();
             list.add(new PresencePoint(
                     str(o, "presence_id_hash"),
                     AccessibilityPreference.fromString(str(o, "accessibility_preference")),
-                    o.get("presence_lat").getAsDouble(),
-                    o.get("presence_lng").getAsDouble(),
+                    doubleVal(o, "presence_lat"),
+                    doubleVal(o, "presence_lng"),
                     AssistanceStatus.fromString(str(o, "assistance_status")),
                     str(o, "updated_at")
             ));
@@ -135,18 +144,23 @@ public final class JsonUtil {
 
     public static List<Report> parseReports(String json) {
         List<Report> list = new ArrayList<>();
-        JsonArray arr = JsonParser.parseString(json).getAsJsonArray();
+        JsonArray arr = parseArray(json);
         for (JsonElement el : arr) {
-            list.add(parseReport(el.getAsJsonObject()));
+            if (el.isJsonObject()) {
+                list.add(parseReport(el.getAsJsonObject()));
+            }
         }
         return list;
     }
 
     public static Report parseReport(JsonObject o) {
         Report r = new Report();
-        r.setReportId(o.get("report_id").getAsLong());
+        if (o == null) {
+            return r;
+        }
+        r.setReportId(longVal(o, "report_id"));
         r.setUserId(str(o, "user_id"));
-        r.setFacilityId(o.get("facility_id").getAsLong());
+        r.setFacilityId(longVal(o, "facility_id"));
         if (o.has("facilities") && o.get("facilities").isJsonObject()) {
             r.setFacilityName(str(o.getAsJsonObject("facilities"), "facility_name"));
         }
@@ -162,12 +176,13 @@ public final class JsonUtil {
 
     public static List<ReportStatusHistory> parseReportHistories(String json) {
         List<ReportStatusHistory> list = new ArrayList<>();
-        JsonArray arr = JsonParser.parseString(json).getAsJsonArray();
+        JsonArray arr = parseArray(json);
         for (JsonElement el : arr) {
+            if (!el.isJsonObject()) continue;
             JsonObject o = el.getAsJsonObject();
             ReportStatusHistory h = new ReportStatusHistory();
-            h.setHistoryId(o.get("history_id").getAsLong());
-            h.setReportId(o.get("report_id").getAsLong());
+            h.setHistoryId(longVal(o, "history_id"));
+            h.setReportId(longVal(o, "report_id"));
             h.setChangedBy(str(o, "changed_by"));
             h.setOldStatus(o.has("old_status") && !o.get("old_status").isJsonNull()
                     ? ReportStatus.fromString(str(o, "old_status")) : null);
@@ -177,6 +192,28 @@ public final class JsonUtil {
             list.add(h);
         }
         return list;
+    }
+
+    public static JsonArray parseArray(String json) {
+        if (json == null || json.isBlank()) {
+            return new JsonArray();
+        }
+        JsonElement el = JsonParser.parseString(json);
+        return el.isJsonArray() ? el.getAsJsonArray() : new JsonArray();
+    }
+
+    public static long longVal(JsonObject obj, String key) {
+        if (obj == null || !obj.has(key) || obj.get(key).isJsonNull()) {
+            return 0L;
+        }
+        return obj.get(key).getAsLong();
+    }
+
+    public static double doubleVal(JsonObject obj, String key) {
+        if (obj == null || !obj.has(key) || obj.get(key).isJsonNull()) {
+            return 0.0;
+        }
+        return obj.get(key).getAsDouble();
     }
 
     public static String str(JsonObject obj, String key) {

@@ -94,6 +94,18 @@
     let routeLayer = null;
     let showFacilities = true;
     let showPresence = true;
+    let tilesLoaded = 0;
+    let tileErrors = 0;
+    let offlineNotified = false;
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
     function initMap(lat, lng) {
       if (typeof L === "undefined") {
@@ -114,9 +126,16 @@
           maxZoom: 19,
           attribution: "&copy; OpenStreetMap"
         });
+        tileLayer.on("tileload", function () {
+          tilesLoaded++;
+        });
         tileLayer.on("tileerror", function () {
-          if (window.javaBridge && typeof window.javaBridge.onTileError === "function") {
-            window.javaBridge.onTileError();
+          tileErrors++;
+          if (!offlineNotified && tilesLoaded === 0 && tileErrors >= 4) {
+            offlineNotified = true;
+            if (window.javaBridge && typeof window.javaBridge.onTileError === "function") {
+              window.javaBridge.onTileError();
+            }
           }
         });
         tileLayer.addTo(map);
@@ -162,12 +181,12 @@
       items.forEach(function (f) {
         const icon = L.divIcon({
           className: "",
-          html: '<div class="facility-pin">' + f.symbol + '</div>',
+          html: '<div class="facility-pin">' + escapeHtml(f.symbol) + '</div>',
           iconSize: [36, 36],
           iconAnchor: [18, 18]
         });
         const marker = L.marker([f.lat, f.lng], { icon: icon });
-        marker.bindTooltip(f.name);
+        marker.bindTooltip(escapeHtml(f.name));
         marker.on("click", function () {
           if (window.javaBridge) window.javaBridge.onFacilitySelected(f.id);
         });
@@ -188,7 +207,7 @@
           iconAnchor: [26, 26]
         });
         const marker = L.marker([p.lat, p.lng], { icon: icon });
-        marker.bindTooltip(p.label + " · " + p.distance);
+        marker.bindTooltip(escapeHtml(p.label) + " · " + escapeHtml(p.distance));
         marker.on("click", function () {
           if (window.javaBridge) window.javaBridge.onPresenceSelected(p.id);
         });

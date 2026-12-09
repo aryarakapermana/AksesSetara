@@ -11,6 +11,8 @@ import com.aksessetara.repository.fallback.SimulationPresenceRepository;
 import com.aksessetara.repository.interfaces.PresenceRepository;
 import com.aksessetara.service.SessionManager;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,13 +51,17 @@ public class SupabasePresenceRepository implements PresenceRepository {
     @Override
     public void updateUserPresence(String userId, AccessibilityPreference preference, boolean sharePresence,
                                    Double latitude, Double longitude, AssistanceStatus assistanceStatus) {
+        AccessibilityPreference resolvedPref = preference != null ? preference : AccessibilityPreference.WHEELCHAIR;
+        AssistanceStatus resolvedStatus = assistanceStatus != null ? assistanceStatus : AssistanceStatus.NONE;
+        String encodedId = URLEncoder.encode(userId != null ? userId : "", StandardCharsets.UTF_8);
+
         Map<String, Object> body = new HashMap<>();
-        body.put("accessibility_preference", preference.name());
+        body.put("accessibility_preference", resolvedPref.name());
         body.put("share_presence", sharePresence);
         body.put("presence_lat", latitude);
         body.put("presence_lng", longitude);
-        body.put("assistance_status", assistanceStatus.name());
+        body.put("assistance_status", resolvedStatus.name());
 
-        http.patch("/rest/v1/users?user_id=eq." + userId, JsonUtil.gson().toJson(body), token(), null);
+        http.patch("/rest/v1/users?user_id=eq." + encodedId, JsonUtil.gson().toJson(body), token(), null);
     }
 }

@@ -28,6 +28,8 @@ public class App extends Application {
         primaryStage.setMinHeight(AppConfig.MIN_HEIGHT);
 
         if (AppContext.getInstance().getAuthService().restoreSession().isPresent()) {
+            // Keep startup instantaneous while silently refreshing expired cloud tokens in background
+            AppContext.getInstance().getAuthService().refreshSessionAsync();
             navigator.showDashboard();
         } else {
             navigator.showRegister();

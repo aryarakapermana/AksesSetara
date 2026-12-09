@@ -78,7 +78,7 @@
                     </HBox>
                     <TextArea fx:id="newDescriptionArea" promptText="Catatan temuan lapangan / hal yang perlu diverifikasi…"
                               prefRowCount="2" wrapText="true"/>
-                    <Button text="Tambah Laporan Audit" onAction="#handleCreateReport" styleClass="btn-primary"/>
+                    <Button fx:id="createReportBtn" text="Tambah Laporan Audit" onAction="#handleCreateReport" styleClass="btn-primary"/>
                 </VBox>
             </VBox>
 

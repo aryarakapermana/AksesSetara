@@ -314,7 +314,7 @@ public final class SimulationDataStore {
 
     public void upsertUserPresence(String userId, AccessibilityPreference preference, boolean sharePresence,
                                    Double latitude, Double longitude, AssistanceStatus assistanceStatus) {
-        String hash = "usr-" + Math.abs((userId != null ? userId : "local").hashCode());
+        String hash = "usr-" + Integer.toUnsignedString((userId != null ? userId : "local").hashCode());
         if (!sharePresence || latitude == null || longitude == null) {
             presencePoints.remove(hash);
             return;

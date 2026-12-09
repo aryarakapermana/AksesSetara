@@ -10,6 +10,7 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
@@ -31,12 +32,18 @@
                 <Label text="Ruang admin · kelola informasi fasilitas, koordinat peta, kategori, dan fitur aksesibilitas."
                        styleClass="body-text"/>
             </VBox>
+            <fx:define>
+                <ToggleGroup fx:id="adminSubTabGroup"/>
+            </fx:define>
             <HBox spacing="8.0">
                 <ToggleButton fx:id="tabFacilitiesBtn" text="Fasilitas &amp; Titik Peta" selected="true"
+                              toggleGroup="$adminSubTabGroup"
                               onAction="#handleSwitchSubTab" styleClass="chip-toggle"/>
                 <ToggleButton fx:id="tabCategoriesBtn" text="Kategori"
+                              toggleGroup="$adminSubTabGroup"
                               onAction="#handleSwitchSubTab" styleClass="chip-toggle"/>
                 <ToggleButton fx:id="tabFeaturesBtn" text="Fitur Aksesibilitas"
+                              toggleGroup="$adminSubTabGroup"
                               onAction="#handleSwitchSubTab" styleClass="chip-toggle"/>
             </HBox>
         </HBox>
@@ -165,7 +172,7 @@
 
                 <Label fx:id="adminFormStatusLabel" styleClass="caption-text" wrapText="true"/>
 
-                <Button text="Simpan titik peta" onAction="#handleSaveFacility"
+                <Button fx:id="saveFacilityBtn" text="Simpan titik peta" onAction="#handleSaveFacility"
                         maxWidth="1.7976931348623157E308" styleClass="btn-primary"/>
             </VBox>
         </HBox>
@@ -179,6 +186,7 @@
                 <TextField fx:id="newCategoryDescField" promptText="Deskripsi singkat" styleClass="input-field" HBox.hgrow="ALWAYS"/>
                 <Button text="Tambah Kategori" onAction="#handleSaveCategory" styleClass="btn-primary"/>
             </HBox>
+            <Label fx:id="categoryStatusLabel" styleClass="caption-text" wrapText="true"/>
             <TableView fx:id="categoryTable" prefHeight="260.0">
                 <columns>
                     <TableColumn fx:id="colCatName" text="Nama Kategori" prefWidth="220.0"/>
@@ -198,6 +206,7 @@
                 <TextField fx:id="newFeatureDescField" promptText="Deskripsi" styleClass="input-field" HBox.hgrow="ALWAYS"/>
                 <Button text="Tambah Fitur" onAction="#handleSaveFeature" styleClass="btn-primary"/>
             </HBox>
+            <Label fx:id="featureStatusLabel" styleClass="caption-text" wrapText="true"/>
             <TableView fx:id="featureTable" prefHeight="260.0">
                 <columns>
                     <TableColumn fx:id="colFeatCode" text="Kode" prefWidth="180.0"/>

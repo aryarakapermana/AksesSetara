@@ -7,6 +7,8 @@ import com.aksessetara.model.UserSession;
 import com.aksessetara.repository.interfaces.AuthRepository;
 import com.aksessetara.service.AuthException;
 
+import java.util.Optional;
+
 /**
  * Supabase REST implementation of AuthRepository.
  */
@@ -36,6 +38,16 @@ public class SupabaseAuthRepository implements AuthRepository {
                 throw new AuthException("Email atau kata sandi tidak sesuai");
             }
             throw new AuthException("Gagal terhubung ke Supabase: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public Optional<UserSession> refreshSession(String refreshToken, boolean rememberSession) {
+        try {
+            return authApiClient.refreshSession(refreshToken, rememberSession);
+        } catch (ApiException e) {
+            // Preserve local One-Time Login session when offline or unreachable
+            return Optional.empty();
         }
     }
 

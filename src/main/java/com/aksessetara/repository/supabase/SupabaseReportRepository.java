@@ -11,6 +11,10 @@ import com.aksessetara.repository.fallback.SimulationReportRepository;
 import com.aksessetara.repository.interfaces.ReportRepository;
 import com.aksessetara.service.SessionManager;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -47,29 +51,38 @@ public class SupabaseReportRepository implements ReportRepository {
 
     @Override
     public Report createReport(Report report) {
-        String body = JsonUtil.gson().toJson(Map.of(
-                "user_id", report.getUserId(),
-                "facility_id", report.getFacilityId(),
-                "report_type", report.getReportType(),
-                "description", report.getDescription(),
-                "status", report.getStatus().name()
-        ));
-        String resp = http.post("/rest/v1/reports", body, token(), "return=representation");
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("user_id", report.getUserId() != null ? report.getUserId() : "");
+        payload.put("facility_id", report.getFacilityId());
+        payload.put("report_type", report.getReportType() != null ? report.getReportType() : "AUDIT_LAPANGAN");
+        payload.put("description", report.getDescription() != null ? report.getDescription() : "");
+        payload.put("status", report.getStatus() != null ? report.getStatus().name() : ReportStatus.SUBMITTED.name());
+
+        String resp = http.post("/rest/v1/reports", JsonUtil.gson().toJson(payload), token(), "return=representation");
         List<Report> created = JsonUtil.parseReports(resp);
-        return created.isEmpty() ? report : created.get(0);
+        Report saved = created.isEmpty() ? report : created.get(0);
+        if ((saved.getFacilityName() == null || saved.getFacilityName().isBlank()) && report.getFacilityName() != null) {
+            saved.setFacilityName(report.getFacilityName());
+        }
+        return saved;
     }
 
     @Override
     public Report updateReportStatus(long reportId, String adminUserId, ReportStatus newStatus,
                                      String note, boolean publishFacility) {
-        String body = JsonUtil.gson().toJson(Map.of(
-                "p_report_id", reportId,
-                "p_new_status", newStatus.name(),
-                "p_note", note != null ? note : "",
-                "p_publish_facility", publishFacility
-        ));
-        String resp = http.post("/rest/v1/rpc/update_admin_report_status", body, token(), null);
-        return JsonUtil.parseReport(com.google.gson.JsonParser.parseString(resp).getAsJsonObject());
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("p_report_id", reportId);
+        payload.put("p_new_status", newStatus.name());
+        payload.put("p_note", note != null ? note : "");
+        payload.put("p_publish_facility", publishFacility);
+
+        String resp = http.post("/rest/v1/rpc/update_admin_report_status",
+                JsonUtil.gson().toJson(payload), token(), null);
+        JsonElement parsed = JsonParser.parseString(resp);
+        if (parsed.isJsonArray() && !parsed.getAsJsonArray().isEmpty() && parsed.getAsJsonArray().get(0).isJsonObject()) {
+            return JsonUtil.parseReport(parsed.getAsJsonArray().get(0).getAsJsonObject());
+        }
+        return JsonUtil.parseReport(parsed.getAsJsonObject());
     }
 
     @Override

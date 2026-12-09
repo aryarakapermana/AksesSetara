@@ -3,6 +3,8 @@ package com.aksessetara.service;
 import com.aksessetara.model.AccessibilityFeature;
 import com.aksessetara.model.Facility;
 import com.aksessetara.model.FacilityCategory;
+import com.aksessetara.model.User;
+import com.aksessetara.model.UserSession;
 import com.aksessetara.repository.interfaces.FacilityRepository;
 import com.aksessetara.util.AsyncUiRunner;
 import com.aksessetara.util.DistanceCalculator;
@@ -20,9 +22,27 @@ import java.util.concurrent.CompletableFuture;
 public class FacilityService {
 
     private final FacilityRepository facilityRepository;
+    private final SessionManager sessionManager;
 
     public FacilityService(FacilityRepository facilityRepository) {
+        this(facilityRepository, null);
+    }
+
+    public FacilityService(FacilityRepository facilityRepository, SessionManager sessionManager) {
         this.facilityRepository = facilityRepository;
+        this.sessionManager = sessionManager;
+    }
+
+    private void requireAdmin() {
+        if (sessionManager == null) {
+            return;
+        }
+        UserSession session = sessionManager.getCurrentSession()
+                .orElseThrow(() -> new SecurityException("Sesi login diperlukan."));
+        User user = session.getUser();
+        if (user == null || !user.isAdmin()) {
+            throw new SecurityException("Akses ditolak: pengelolaan fasilitas hanya untuk Admin.");
+        }
     }
 
     public CompletableFuture<List<Facility>> getPublishedFacilitiesAsync() {
@@ -30,7 +50,10 @@ public class FacilityService {
     }
 
     public CompletableFuture<List<Facility>> getAllFacilitiesAdminAsync() {
-        return AsyncUiRunner.supplyAsync(() -> facilityRepository.findAll(true));
+        return AsyncUiRunner.supplyAsync(() -> {
+            requireAdmin();
+            return facilityRepository.findAll(true);
+        });
     }
 
     public CompletableFuture<Optional<Facility>> findByIdAsync(long id) {
@@ -39,11 +62,26 @@ public class FacilityService {
 
     public CompletableFuture<Facility> saveFacilityAsync(Facility facility) {
         return AsyncUiRunner.supplyAsync(() -> {
-            if (facility.getFacilityName() == null || facility.getFacilityName().isBlank()) {
+            requireAdmin();
+            if (facility == null || facility.getFacilityName() == null || facility.getFacilityName().isBlank()) {
                 throw new IllegalArgumentException("Nama fasilitas wajib diisi.");
             }
+            if (Double.isNaN(facility.getLatitude()) || facility.getLatitude() < -90.0 || facility.getLatitude() > 90.0) {
+                throw new IllegalArgumentException("Latitude harus berada di rentang -90 hingga 90.");
+            }
+            if (Double.isNaN(facility.getLongitude()) || facility.getLongitude() < -180.0 || facility.getLongitude() > 180.0) {
+                throw new IllegalArgumentException("Longitude harus berada di rentang -180 hingga 180.");
+            }
+            facility.setFacilityName(facility.getFacilityName().trim());
+            if (facility.getCity() == null || facility.getCity().isBlank()) {
+                facility.setCity("Jakarta Pusat");
+            } else {
+                facility.setCity(facility.getCity().trim());
+            }
             if (facility.getAddress() == null || facility.getAddress().isBlank()) {
-                facility.setAddress(facility.getCity() != null ? facility.getCity() : "Jakarta Pusat");
+                facility.setAddress(facility.getCity());
+            } else {
+                facility.setAddress(facility.getAddress().trim());
             }
             return facilityRepository.save(facility);
         });
@@ -51,6 +89,7 @@ public class FacilityService {
 
     public CompletableFuture<Void> deleteFacilityAsync(long facilityId) {
         return AsyncUiRunner.supplyAsync(() -> {
+            requireAdmin();
             facilityRepository.deleteById(facilityId);
             return null;
         });
@@ -62,15 +101,18 @@ public class FacilityService {
 
     public CompletableFuture<FacilityCategory> saveCategoryAsync(FacilityCategory category) {
         return AsyncUiRunner.supplyAsync(() -> {
-            if (category.getCategoryName() == null || category.getCategoryName().isBlank()) {
+            requireAdmin();
+            if (category == null || category.getCategoryName() == null || category.getCategoryName().isBlank()) {
                 throw new IllegalArgumentException("Nama kategori wajib diisi.");
             }
+            category.setCategoryName(category.getCategoryName().trim());
             return facilityRepository.saveCategory(category);
         });
     }
 
     public CompletableFuture<Void> deleteCategoryAsync(long categoryId) {
         return AsyncUiRunner.supplyAsync(() -> {
+            requireAdmin();
             facilityRepository.deleteCategory(categoryId);
             return null;
         });
@@ -82,15 +124,22 @@ public class FacilityService {
 
     public CompletableFuture<AccessibilityFeature> saveFeatureAsync(AccessibilityFeature feature) {
         return AsyncUiRunner.supplyAsync(() -> {
+            requireAdmin();
+            if (feature == null || feature.getFeatureCode() == null || feature.getFeatureCode().isBlank()) {
+                throw new IllegalArgumentException("Kode fitur aksesibilitas wajib diisi.");
+            }
             if (feature.getFeatureName() == null || feature.getFeatureName().isBlank()) {
                 throw new IllegalArgumentException("Nama fitur aksesibilitas wajib diisi.");
             }
+            feature.setFeatureCode(feature.getFeatureCode().trim().toUpperCase(Locale.ROOT).replace(' ', '_'));
+            feature.setFeatureName(feature.getFeatureName().trim());
             return facilityRepository.saveFeature(feature);
         });
     }
 
     public CompletableFuture<Void> deleteFeatureAsync(long featureId) {
         return AsyncUiRunner.supplyAsync(() -> {
+            requireAdmin();
             facilityRepository.deleteFeature(featureId);
             return null;
         });

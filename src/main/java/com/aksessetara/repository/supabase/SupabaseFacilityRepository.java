@@ -93,19 +93,24 @@ public class SupabaseFacilityRepository implements FacilityRepository {
         }
         List<Facility> savedList = JsonUtil.parseFacilities(resp);
         Facility saved = savedList.isEmpty() ? facility : savedList.get(0);
+        if ((saved.getCategoryName() == null || saved.getCategoryName().isBlank())
+                && facility.getCategoryName() != null) {
+            saved.setCategoryName(facility.getCategoryName());
+        }
 
-        if (!facility.getAccessibilityItems().isEmpty()) {
+        if (facility.getAccessibilityItems() != null && !facility.getAccessibilityItems().isEmpty()) {
             List<Map<String, Object>> matrix = new ArrayList<>();
             for (FacilityAccessibility item : facility.getAccessibilityItems()) {
-                matrix.add(Map.of(
-                        "facility_id", saved.getFacilityId(),
-                        "feature_id", item.getFeatureId(),
-                        "availability", item.getAvailability().name(),
-                        "notes", item.getNotes()
-                ));
+                Map<String, Object> row = new HashMap<>();
+                row.put("facility_id", saved.getFacilityId());
+                row.put("feature_id", item.getFeatureId());
+                row.put("availability", item.getAvailability() != null ? item.getAvailability().name() : "UNKNOWN");
+                row.put("notes", item.getNotes() != null ? item.getNotes() : "");
+                matrix.add(row);
             }
-            http.post("/rest/v1/facility_accessibility", JsonUtil.gson().toJson(matrix),
-                    token(), "resolution=merge-duplicates");
+            http.post("/rest/v1/facility_accessibility?on_conflict=facility_id,feature_id",
+                    JsonUtil.gson().toJson(matrix), token(), "resolution=merge-duplicates");
+            saved.setAccessibilityItems(facility.getAccessibilityItems());
         }
         return saved;
     }
@@ -126,10 +131,9 @@ public class SupabaseFacilityRepository implements FacilityRepository {
 
     @Override
     public FacilityCategory saveCategory(FacilityCategory category) {
-        Map<String, Object> body = Map.of(
-                "category_name", category.getCategoryName(),
-                "description", category.getDescription() != null ? category.getDescription() : ""
-        );
+        Map<String, Object> body = new HashMap<>();
+        body.put("category_name", category.getCategoryName() != null ? category.getCategoryName() : "");
+        body.put("description", category.getDescription() != null ? category.getDescription() : "");
         String resp = category.getCategoryId() <= 0
                 ? http.post("/rest/v1/facility_categories", JsonUtil.gson().toJson(body), token(), "return=representation")
                 : http.patch("/rest/v1/facility_categories?category_id=eq." + category.getCategoryId(),
@@ -154,11 +158,10 @@ public class SupabaseFacilityRepository implements FacilityRepository {
 
     @Override
     public AccessibilityFeature saveFeature(AccessibilityFeature feature) {
-        Map<String, Object> body = Map.of(
-                "feature_code", feature.getFeatureCode(),
-                "feature_name", feature.getFeatureName(),
-                "description", feature.getDescription() != null ? feature.getDescription() : ""
-        );
+        Map<String, Object> body = new HashMap<>();
+        body.put("feature_code", feature.getFeatureCode() != null ? feature.getFeatureCode() : "");
+        body.put("feature_name", feature.getFeatureName() != null ? feature.getFeatureName() : "");
+        body.put("description", feature.getDescription() != null ? feature.getDescription() : "");
         String resp = feature.getFeatureId() <= 0
                 ? http.post("/rest/v1/accessibility_features", JsonUtil.gson().toJson(body), token(), "return=representation")
                 : http.patch("/rest/v1/accessibility_features?feature_id=eq." + feature.getFeatureId(),

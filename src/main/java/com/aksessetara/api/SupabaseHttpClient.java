@@ -1,6 +1,9 @@
 package com.aksessetara.api;
 
 import com.aksessetara.config.SupabaseConfig;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import java.io.IOException;
 import java.net.URI;
@@ -71,12 +74,40 @@ public class SupabaseHttpClient {
             if (response.statusCode() >= 200 && response.statusCode() < 300) {
                 return response.body();
             }
-            throw new ApiException("Supabase API error (" + response.statusCode() + ")", response.statusCode());
+            String detail = extractSafeErrorMessage(response.body());
+            String message = detail.isEmpty()
+                    ? "Supabase API error (" + response.statusCode() + ")"
+                    : detail + " (HTTP " + response.statusCode() + ")";
+            throw new ApiException(message, response.statusCode());
         } catch (IOException e) {
             throw new ApiException("Koneksi ke server Supabase gagal.", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new ApiException("Permintaan jaringan dibatalkan.", e);
         }
+    }
+
+    private static String extractSafeErrorMessage(String responseBody) {
+        if (responseBody == null || responseBody.isBlank()) {
+            return "";
+        }
+        try {
+            JsonElement parsed = JsonParser.parseString(responseBody);
+            if (!parsed.isJsonObject()) {
+                return "";
+            }
+            JsonObject obj = parsed.getAsJsonObject();
+            for (String key : new String[]{"msg", "error_description", "message", "hint"}) {
+                if (obj.has(key) && !obj.get(key).isJsonNull()) {
+                    String value = obj.get(key).getAsString().trim();
+                    if (!value.isEmpty() && value.length() <= 180) {
+                        return value;
+                    }
+                }
+            }
+        } catch (RuntimeException ignored) {
+            return "";
+        }
+        return "";
     }
 }

@@ -67,7 +67,8 @@ public final class SupabaseConfig {
                 int idx = trimmed.indexOf('=');
                 String k = trimmed.substring(0, idx).trim();
                 String v = trimmed.substring(idx + 1).trim();
-                if ((v.startsWith("\"") && v.endsWith("\"")) || (v.startsWith("'") && v.endsWith("'"))) {
+                if (v.length() >= 2
+                        && ((v.startsWith("\"") && v.endsWith("\"")) || (v.startsWith("'") && v.endsWith("'")))) {
                     v = v.substring(1, v.length() - 1);
                 }
                 map.put(k, v);

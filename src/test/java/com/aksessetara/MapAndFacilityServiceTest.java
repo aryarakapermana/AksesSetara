@@ -54,4 +54,12 @@ class MapAndFacilityServiceTest {
         assertNotNull(snapshot.nearestFacility());
         assertEquals("Stasiun MRT Bundaran HI", snapshot.nearestFacility().getFacilityName());
     }
+
+    @Test
+    void cityPresetsHaveAccurateIndonesianCoordinates() {
+        double[] surabaya = MapService.CITY_PRESETS.get("Surabaya");
+        assertNotNull(surabaya);
+        assertEquals(-7.2575, surabaya[0], 0.01);
+        assertEquals(112.7521, surabaya[1], 0.01);
+    }
 }
