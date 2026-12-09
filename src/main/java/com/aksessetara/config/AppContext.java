@@ -1,6 +1,8 @@
 package com.aksessetara.config;
 
+import com.aksessetara.api.AuthApiClient;
 import com.aksessetara.api.OsmApiClient;
+import com.aksessetara.api.SupabaseHttpClient;
 import com.aksessetara.navigation.ViewNavigator;
 import com.aksessetara.repository.fallback.SimulationAuthRepository;
 import com.aksessetara.repository.fallback.SimulationDataStore;
@@ -11,6 +13,10 @@ import com.aksessetara.repository.interfaces.AuthRepository;
 import com.aksessetara.repository.interfaces.FacilityRepository;
 import com.aksessetara.repository.interfaces.PresenceRepository;
 import com.aksessetara.repository.interfaces.ReportRepository;
+import com.aksessetara.repository.supabase.SupabaseAuthRepository;
+import com.aksessetara.repository.supabase.SupabaseFacilityRepository;
+import com.aksessetara.repository.supabase.SupabasePresenceRepository;
+import com.aksessetara.repository.supabase.SupabaseReportRepository;
 import com.aksessetara.service.AdminReportService;
 import com.aksessetara.service.AuthService;
 import com.aksessetara.service.FacilityService;
@@ -19,12 +25,14 @@ import com.aksessetara.service.PreferenceService;
 import com.aksessetara.service.SessionManager;
 
 /**
- * Central dependency container wiring services, repositories, and navigation across JavaFX controllers.
+ * Central dependency container wiring Supabase REST repositories (when .env is configured)
+ * or offline Simulation repositories across JavaFX controllers.
  */
 public final class AppContext {
 
     private static AppContext instance;
 
+    private final SupabaseConfig supabaseConfig;
     private final SessionManager sessionManager;
     private final SimulationDataStore simulationDataStore;
     private final AuthRepository authRepository;
@@ -41,12 +49,27 @@ public final class AppContext {
 
     private AppContext(ViewNavigator navigator) {
         this.navigator = navigator;
+        this.supabaseConfig = new SupabaseConfig();
         this.sessionManager = new SessionManager();
         this.simulationDataStore = new SimulationDataStore();
-        this.authRepository = new SimulationAuthRepository();
-        this.facilityRepository = new SimulationFacilityRepository(simulationDataStore);
-        this.presenceRepository = new SimulationPresenceRepository(simulationDataStore);
-        this.reportRepository = new SimulationReportRepository(simulationDataStore);
+
+        SimulationFacilityRepository simFac = new SimulationFacilityRepository(simulationDataStore);
+        SimulationPresenceRepository simPres = new SimulationPresenceRepository(simulationDataStore);
+        SimulationReportRepository simRep = new SimulationReportRepository(simulationDataStore);
+
+        if (supabaseConfig.isConfigured()) {
+            SupabaseHttpClient http = new SupabaseHttpClient(supabaseConfig);
+            this.authRepository = new SupabaseAuthRepository(new AuthApiClient(http));
+            this.facilityRepository = new SupabaseFacilityRepository(http, sessionManager, simFac);
+            this.presenceRepository = new SupabasePresenceRepository(http, sessionManager, simPres);
+            this.reportRepository = new SupabaseReportRepository(http, sessionManager, simRep);
+        } else {
+            this.authRepository = new SimulationAuthRepository();
+            this.facilityRepository = simFac;
+            this.presenceRepository = simPres;
+            this.reportRepository = simRep;
+        }
+
         this.osmApiClient = new OsmApiClient();
         this.authService = new AuthService(authRepository, sessionManager);
         this.facilityService = new FacilityService(facilityRepository);
@@ -64,6 +87,10 @@ public final class AppContext {
             throw new IllegalStateException("AppContext has not been initialized.");
         }
         return instance;
+    }
+
+    public boolean isCloudMode() {
+        return supabaseConfig.isConfigured();
     }
 
     public SessionManager getSessionManager() {

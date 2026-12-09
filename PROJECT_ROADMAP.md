@@ -11,7 +11,7 @@ Dokumen ini membagi pengerjaan proyek **AksesSetara (Desktop JavaFX 21, OpenStre
 - [x] **Fase 3: Main Shell & Peta Interaktif API Maps (`03-Dashboard-Maps` + Drawers + Rute OSRM)**
 - [x] **Fase 4: Katalog Fasilitas, Filter Chip, Detail Fasilitas, & Preferensi Akses (`04`, `05`, `07`)**
 - [x] **Fase 5: Ruang Admin — Kelola Titik Peta Fasilitas & Laporan Audit Lapangan (`06` + Admin Report)**
-- [ ] **Fase 6: Skema SQL 7 Tabel Supabase, RLS, & Koneksi Async `HttpClient` REST API**
+- [x] **Fase 6: Skema SQL 7 Tabel Supabase, RLS, & Koneksi Async `HttpClient` REST API**
 - [ ] **Fase 7: Audit Kualitas (Alibaba OCR, Anti-Slop WCAG) & Finalisasi Dokumentasi**
 
 ---
@@ -49,8 +49,8 @@ Dokumen ini membagi pengerjaan proyek **AksesSetara (Desktop JavaFX 21, OpenStre
 - **Checkpoint Uji:** Login sebagai Admin $\rightarrow$ pilih titik koordinat dari peta $\rightarrow$ simpan fasilitas baru $\rightarrow$ kelola perubahan status laporan audit.
 
 ### FASE 6: Skema SQL 7 Tabel Supabase, RLS, & Integrasi Cloud REST API
-- [ ] `database/schema.sql`, `database/rls-policies.sql` (termasuk fungsi RPC `get_public_presence_points` & `update_admin_report_status`), dan `database/seed.sql`.
-- [ ] Implementasi penuh `Supabase*Repository` menggunakan `java.net.http.HttpClient` async + fallback mulus ke `Simulation*Repository` jika `.env` belum diisi.
+- [x] `database/schema.sql`, `database/rls-policies.sql` (termasuk fungsi RPC `get_public_presence_points` & `update_admin_report_status`), dan `database/seed.sql`.
+- [x] Implementasi penuh `Supabase*Repository` menggunakan `java.net.http.HttpClient` async + fallback mulus ke `Simulation*Repository` jika `.env` belum diisi.
 - **Checkpoint Uji:** Pastikan seluruh operasi jaringan non-blocking (UI tidak freeze) dan tidak ada secret/`service_role` di kode aplikasi.
 
 ### FASE 7: Audit Kualitas (Alibaba Open Code Review & Anti-Slop) & Finalisasi

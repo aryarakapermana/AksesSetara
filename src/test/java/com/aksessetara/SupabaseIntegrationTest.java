@@ -1,0 +1,85 @@
+package com.aksessetara;
+
+import com.aksessetara.api.JsonUtil;
+import com.aksessetara.config.SupabaseConfig;
+import com.aksessetara.enums.AccessibilityPreference;
+import com.aksessetara.enums.AssistanceStatus;
+import com.aksessetara.enums.AvailabilityStatus;
+import com.aksessetara.enums.PublicationStatus;
+import com.aksessetara.model.Facility;
+import com.aksessetara.model.PresencePoint;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class SupabaseIntegrationTest {
+
+    @Test
+    void supabaseConfigParsesValidDotEnvAndRejectsPlaceholders(@TempDir Path tempDir) throws Exception {
+        Path placeholderEnv = tempDir.resolve("placeholder.env");
+        Files.writeString(placeholderEnv, "SUPABASE_URL=https://your-project-id.supabase.co\nSUPABASE_ANON_KEY=your-supabase-anon-key\n");
+        assertFalse(new SupabaseConfig(placeholderEnv).isConfigured());
+
+        Path validEnv = tempDir.resolve("valid.env");
+        Files.writeString(validEnv, "SUPABASE_URL=https://demo.supabase.co/\nSUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiJ9.demo\n");
+        SupabaseConfig config = new SupabaseConfig(validEnv);
+        assertTrue(config.isConfigured());
+        assertEquals("https://demo.supabase.co", config.getSupabaseUrl());
+    }
+
+    @Test
+    void jsonUtilParsesFacilitiesAndPresencePoints() {
+        String facJson = """
+                [
+                  {
+                    "facility_id": 1,
+                    "category_id": 1,
+                    "facility_name": "Stasiun MRT Bundaran HI",
+                    "address": "Jl. M.H. Thamrin",
+                    "city": "Jakarta Pusat",
+                    "latitude": -6.1918,
+                    "longitude": 106.8231,
+                    "publication_status": "PUBLISHED",
+                    "facility_categories": { "category_name": "Transportasi" },
+                    "facility_accessibility": [
+                      {
+                        "feature_id": 1,
+                        "availability": "AVAILABLE",
+                        "notes": "Pintu utara",
+                        "accessibility_features": { "feature_code": "RAMP", "feature_name": "Ramp" }
+                      }
+                    ]
+                  }
+                ]
+                """;
+
+        List<Facility> facilities = JsonUtil.parseFacilities(facJson);
+        assertEquals(1, facilities.size());
+        assertEquals("Transportasi", facilities.get(0).getCategoryName());
+        assertEquals(PublicationStatus.PUBLISHED, facilities.get(0).getPublicationStatus());
+        assertEquals(AvailabilityStatus.AVAILABLE, facilities.get(0).getAccessibilityItems().get(0).getAvailability());
+
+        String presJson = """
+                [
+                  {
+                    "presence_id_hash": "abc123",
+                    "accessibility_preference": "WHEELCHAIR",
+                    "presence_lat": -6.1932,
+                    "presence_lng": 106.8214,
+                    "assistance_status": "NEEDS_ASSISTANCE",
+                    "updated_at": "2026-12-09T01:00:00Z"
+                  }
+                ]
+                """;
+
+        List<PresencePoint> points = JsonUtil.parsePresencePoints(presJson);
+        assertEquals(1, points.size());
+        assertEquals(AccessibilityPreference.WHEELCHAIR, points.get(0).getAccessibilityPreference());
+        assertEquals(AssistanceStatus.NEEDS_ASSISTANCE, points.get(0).getAssistanceStatus());
+    }
+}
