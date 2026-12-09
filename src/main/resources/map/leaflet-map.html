@@ -18,21 +18,119 @@
       font-family: "Segoe UI", sans-serif;
       overflow: hidden;
     }
+    .fac-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: auto;
+    }
     .facility-pin {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
+      position: relative;
+      width: 34px;
+      height: 34px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
       background: #00105B;
       color: #FFFFFF;
-      border: 2px solid #FFFFFF;
-      box-shadow: 0 2px 8px rgba(0, 16, 91, 0.35);
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 3px 10px rgba(0, 16, 91, 0.36);
       display: flex;
       align-items: center;
       justify-content: center;
+      cursor: pointer;
+    }
+    .facility-pin span {
+      transform: rotate(45deg);
       font-weight: bold;
-      font-size: 15px;
-      line-height: 36px;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .facility-pin.pending {
+      width: 28px;
+      height: 28px;
+      background: #6061B6;
+      border: 2px solid #FCF9EC;
+      box-shadow: 0 2px 7px rgba(96, 97, 182, 0.38);
+    }
+    .facility-pin.pending span {
+      font-size: 12px;
+    }
+    .facility-pin.selected {
+      background: #00105B;
+      border: 3px solid #C9B5E0;
+      box-shadow: 0 0 0 5px rgba(96, 97, 182, 0.32), 0 4px 12px rgba(0, 16, 91, 0.45);
+    }
+    .verified-dot {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #1B7F46;
+      color: #FFFFFF;
+      border: 1.5px solid #FFFFFF;
+      font-size: 9px;
+      font-weight: bold;
+      line-height: 11px;
       text-align: center;
+      transform: rotate(45deg);
+    }
+    .fac-caption {
+      margin-top: 5px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.94);
+      color: #00105B;
+      border: 1px solid rgba(0, 16, 91, 0.18);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      max-width: 170px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 1px 4px rgba(0, 16, 91, 0.14);
+      display: none;
+    }
+    #map.show-verified-labels .fac-caption.verified,
+    #map.show-all-labels .fac-caption,
+    .fac-caption.selected {
+      display: block;
+    }
+    .fac-caption.selected {
+      background: #00105B;
+      color: #FFFFFF;
+      border-color: #C9B5E0;
+    }
+    .leaflet-tooltip.fac-tip {
+      background: #00105B;
+      color: #FFFFFF;
+      border: 1px solid #C9B5E0;
+      border-radius: 10px;
+      padding: 7px 11px;
+      box-shadow: 0 4px 14px rgba(0, 16, 91, 0.30);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .leaflet-tooltip.fac-tip::before {
+      border-top-color: #00105B;
+    }
+    .tip-title {
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #FFFFFF;
+    }
+    .tip-sub {
+      color: #FCF9EC;
+      font-size: 11px;
+      margin-top: 2px;
+    }
+    .tip-feat {
+      color: #C9B5E0;
+      font-size: 11px;
+      margin-top: 3px;
+      font-weight: 600;
     }
     .presence-wrap {
       position: relative;
@@ -121,6 +219,8 @@
     let tilesLoaded = 0;
     let tileErrors = 0;
     let offlineNotified = false;
+    let lastFacilitiesJson = "[]";
+    let selectedFacilityId = null;
 
     function escapeHtml(str) {
       if (str === null || str === undefined) return "";
@@ -129,6 +229,16 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function updateLabelClasses() {
+      const el = document.getElementById("map");
+      if (!el || !map) return;
+      const z = map.getZoom();
+      if (z >= 12) el.classList.add("show-verified-labels");
+      else el.classList.remove("show-verified-labels");
+      if (z >= 14) el.classList.add("show-all-labels");
+      else el.classList.remove("show-all-labels");
     }
 
     function initMap(lat, lng) {
@@ -144,7 +254,7 @@
           zoomAnimation: false,
           fadeAnimation: false,
           markerZoomAnimation: false
-        }).setView([lat, lng], 14);
+        }).setView([lat, lng], 13);
 
         const tileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
@@ -168,6 +278,9 @@
         presenceLayer = L.layerGroup().addTo(map);
         userLayer = L.layerGroup().addTo(map);
         routeLayer = L.layerGroup().addTo(map);
+
+        map.on("zoomend", updateLabelClasses);
+        updateLabelClasses();
 
         map.on("click", function (e) {
           if (window.javaBridge && typeof window.javaBridge.onMapClicked === "function") {
@@ -202,7 +315,7 @@
         iconSize: [44, 44],
         iconAnchor: [22, 22]
       });
-      const marker = L.marker([lat, lng], { icon: icon, draggable: true });
+      const marker = L.marker([lat, lng], { icon: icon, draggable: true, zIndexOffset: 1000 });
       marker.bindTooltip("Lokasi Anda (seret untuk menggeser)");
       marker.on("dragend", function (ev) {
         const pos = ev.target.getLatLng();
@@ -214,24 +327,78 @@
     }
 
     function setFacilities(jsonStr) {
+      lastFacilitiesJson = jsonStr || "[]";
+      renderFacilities();
+    }
+
+    function renderFacilities() {
       if (!map) return;
       facilityLayer.clearLayers();
-      const items = JSON.parse(jsonStr);
+      const items = JSON.parse(lastFacilitiesJson);
       items.forEach(function (f) {
+        const isVerified = !!f.verified;
+        const isSelected = selectedFacilityId !== null && selectedFacilityId === f.id;
+        const pinClasses = "facility-pin" + (isVerified ? "" : " pending") + (isSelected ? " selected" : "");
+        const capClasses = "fac-caption" + (isVerified ? " verified" : "") + (isSelected ? " selected" : "");
+        const badgeDot = isVerified ? '<div class="verified-dot">✓</div>' : "";
+        const shortName = escapeHtml(f.shortName || f.name);
         const icon = L.divIcon({
           className: "",
-          html: '<div class="facility-pin">' + escapeHtml(f.symbol) + '</div>',
-          iconSize: [36, 36],
-          iconAnchor: [18, 18]
+          html: '<div class="fac-wrap"><div class="' + pinClasses + '"><span>'
+                + escapeHtml(f.symbol) + '</span>' + badgeDot + '</div>'
+                + '<div class="' + capClasses + '">' + shortName + '</div></div>',
+          iconSize: [140, 62],
+          iconAnchor: [70, isVerified ? 34 : 28]
         });
-        const marker = L.marker([f.lat, f.lng], { icon: icon });
-        marker.bindTooltip(escapeHtml(f.name));
+
+        const zOffset = isSelected ? 900 : (isVerified ? 450 : 120);
+        const marker = L.marker([f.lat, f.lng], { icon: icon, zIndexOffset: zOffset });
+
+        const statusLabel = isVerified ? "✓ Terverifikasi" : "? Menunggu Verifikasi";
+        let tipHtml = '<div class="tip-title">' + escapeHtml(f.name) + '</div>'
+                    + '<div class="tip-sub">' + escapeHtml(f.category || "Fasilitas")
+                    + ' · ' + escapeHtml(f.distance || "") + ' · ' + statusLabel + '</div>';
+        if (f.features) {
+          tipHtml += '<div class="tip-feat">' + escapeHtml(f.features) + '</div>';
+        }
+        marker.bindTooltip(tipHtml, { direction: "top", offset: [0, -34], className: "fac-tip" });
         marker.on("click", function () {
+          selectedFacilityId = f.id;
+          renderFacilities();
           if (window.javaBridge) window.javaBridge.onFacilitySelected(f.id);
         });
         marker.addTo(facilityLayer);
       });
+      updateLabelClasses();
       applyVisibility();
+    }
+
+    function clearSelectedFacility() {
+      selectedFacilityId = null;
+      renderFacilities();
+    }
+
+    function focusFacilityPin(id, lat, lng) {
+      selectedFacilityId = id;
+      renderFacilities();
+      if (map) {
+        const targetZoom = Math.max(map.getZoom(), 14);
+        map.setView([lat, lng], targetZoom, { animate: false });
+        updateLabelClasses();
+      }
+    }
+
+    function fitBoundsToCoords(coordsJson) {
+      if (!map) return;
+      const coords = JSON.parse(coordsJson);
+      if (!coords || coords.length === 0) return;
+      if (coords.length === 1) {
+        map.setView(coords[0], 14, { animate: false });
+      } else {
+        const bounds = L.latLngBounds(coords);
+        map.fitBounds(bounds, { padding: [46, 46], maxZoom: 15, animate: false });
+      }
+      updateLabelClasses();
     }
 
     function setPresencePoints(jsonStr) {
@@ -245,7 +412,7 @@
           iconSize: [52, 52],
           iconAnchor: [26, 26]
         });
-        const marker = L.marker([p.lat, p.lng], { icon: icon });
+        const marker = L.marker([p.lat, p.lng], { icon: icon, zIndexOffset: 650 });
         marker.bindTooltip(escapeHtml(p.label) + " · " + escapeHtml(p.distance));
         marker.on("click", function () {
           if (window.javaBridge) window.javaBridge.onPresenceSelected(p.id);
@@ -288,15 +455,24 @@
     }
 
     function zoomIn() {
-      if (map) map.zoomIn();
+      if (map) {
+        map.zoomIn();
+        updateLabelClasses();
+      }
     }
 
     function zoomOut() {
-      if (map) map.zoomOut();
+      if (map) {
+        map.zoomOut();
+        updateLabelClasses();
+      }
     }
 
     function recenter(lat, lng) {
-      if (map) map.setView([lat, lng], 14, { animate: false });
+      if (map) {
+        map.setView([lat, lng], 13, { animate: false });
+        updateLabelClasses();
+      }
     }
   </script>
 </body>

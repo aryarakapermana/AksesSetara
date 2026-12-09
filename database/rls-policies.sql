@@ -96,7 +96,7 @@ CREATE POLICY "features_admin_update" ON public.accessibility_features
 CREATE POLICY "features_admin_delete" ON public.accessibility_features
   FOR DELETE TO authenticated USING (private.is_admin());
 
--- 3. facilities & facility_accessibility (published public read, admin full CRUD)
+-- 3. facilities & facility_accessibility (non-archived public read, admin full CRUD)
 DROP POLICY IF EXISTS "facilities_read_published_or_admin" ON public.facilities;
 DROP POLICY IF EXISTS "facilities_admin_write" ON public.facilities;
 DROP POLICY IF EXISTS "facilities_admin_insert" ON public.facilities;
@@ -104,7 +104,7 @@ DROP POLICY IF EXISTS "facilities_admin_update" ON public.facilities;
 DROP POLICY IF EXISTS "facilities_admin_delete" ON public.facilities;
 CREATE POLICY "facilities_read_published_or_admin" ON public.facilities
   FOR SELECT TO anon, authenticated
-  USING (publication_status = 'PUBLISHED' OR private.is_admin());
+  USING (publication_status IN ('PUBLISHED', 'PENDING') OR private.is_admin());
 CREATE POLICY "facilities_admin_insert" ON public.facilities
   FOR INSERT TO authenticated WITH CHECK (private.is_admin());
 CREATE POLICY "facilities_admin_update" ON public.facilities
@@ -123,7 +123,7 @@ CREATE POLICY "facility_access_read" ON public.facility_accessibility
     EXISTS (
       SELECT 1 FROM public.facilities f
       WHERE f.facility_id = facility_accessibility.facility_id
-        AND (f.publication_status = 'PUBLISHED' OR private.is_admin())
+        AND (f.publication_status IN ('PUBLISHED', 'PENDING') OR private.is_admin())
     )
   );
 CREATE POLICY "facility_access_admin_insert" ON public.facility_accessibility

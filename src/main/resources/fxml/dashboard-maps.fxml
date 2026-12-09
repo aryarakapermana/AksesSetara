@@ -38,10 +38,13 @@
     <FlowPane hgap="10.0" vgap="8.0" alignment="CENTER_LEFT">
         <ToggleButton fx:id="toggleFacilitiesBtn" text="✓  Fasilitas Aksesibel"
                       selected="true" onAction="#handleLayerToggle" styleClass="chip-toggle"/>
+        <ToggleButton fx:id="togglePendingBtn" text="✓  Sertakan Draf"
+                      selected="true" onAction="#handlePendingToggle" styleClass="chip-toggle"/>
         <ToggleButton fx:id="togglePresenceBtn" text="✓  Keberadaan Disabilitas"
                       selected="true" onAction="#handleLayerToggle" styleClass="chip-toggle"/>
         <ToggleButton fx:id="moveLocationBtn" text="◎  Geser Lokasi Anda"
                       onAction="#handleToggleMoveLocation" styleClass="chip-toggle"/>
+        <Button text="⛶  Lihat Semua" onAction="#handleFitFacilities" styleClass="btn-secondary"/>
         <Button fx:id="switchMapModeBtn" text="Mode Skematik"
                 onAction="#handleToggleMapMode" styleClass="btn-secondary"/>
         <Label fx:id="mapStatusLabel" text="Memuat peta OpenStreetMap…" styleClass="caption-text"/>
@@ -149,6 +152,13 @@
 
                     <Label fx:id="routeSummaryLabel" text="♿  Titik hadir dibagikan dengan izin."
                            styleClass="caption-text" wrapText="true"/>
+
+                    <HBox alignment="CENTER_LEFT" spacing="6.0">
+                        <Label text="FASILITAS DI SEKITAR" styleClass="field-label"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="nearbyListHintLabel" text="Klik untuk fokus di peta" styleClass="caption-text"/>
+                    </HBox>
+                    <VBox fx:id="nearbyFacilitiesBox" spacing="8.0"/>
                 </VBox>
             </ScrollPane>
 
@@ -168,6 +178,7 @@
 
                     <Label fx:id="drawerFacilityTitle" text="Stasiun MRT Bundaran HI"
                            styleClass="heading-xl" wrapText="true"/>
+                    <Label fx:id="drawerFacilityStatus" text="✓  Terverifikasi" styleClass="badge-available"/>
                     <Label fx:id="drawerFacilityMeta" text="Transportasi · 450 m" styleClass="body-text"/>
 
                     <VBox styleClass="card-cream-subtle" spacing="2.0">
@@ -229,7 +240,14 @@
 
     <!-- Map Legend -->
     <FlowPane hgap="18.0" vgap="6.0" alignment="CENTER_LEFT">
-        <Label text="▣  Fasilitas publik" styleClass="caption-text"/>
+        <HBox alignment="CENTER_LEFT" spacing="6.0">
+            <Label text="●" styleClass="legend-dot-verified"/>
+            <Label text="Fasilitas terverifikasi" styleClass="caption-text"/>
+        </HBox>
+        <HBox alignment="CENTER_LEFT" spacing="6.0">
+            <Label text="●" styleClass="legend-dot-pending"/>
+            <Label text="Fasilitas draf (belum verifikasi)" styleClass="caption-text"/>
+        </HBox>
         <Label text="♿  Keberadaan disabilitas" styleClass="caption-text"/>
         <Label text="◎  Lokasi Anda (klik 'Geser Lokasi Anda' atau seret pin)" styleClass="caption-text"/>
     </FlowPane>

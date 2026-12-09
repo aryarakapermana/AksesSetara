@@ -2,6 +2,7 @@ package com.aksessetara.service;
 
 import com.aksessetara.api.OsmApiClient;
 import com.aksessetara.config.AppConfig;
+import com.aksessetara.enums.PublicationStatus;
 import com.aksessetara.model.Facility;
 import com.aksessetara.model.PresencePoint;
 import com.aksessetara.repository.interfaces.FacilityRepository;
@@ -94,28 +95,40 @@ public class MapService {
     }
 
     public CompletableFuture<MapSnapshot> loadMapSnapshotAsync(String searchQuery) {
+        return loadMapSnapshotAsync(searchQuery, false);
+    }
+
+    public CompletableFuture<MapSnapshot> loadMapSnapshotAsync(String searchQuery, boolean includePending) {
         double originLat = getUserLatitude();
         double originLng = getUserLongitude();
 
         return AsyncUiRunner.supplyAsync(() -> {
-            List<Facility> facilities = facilityRepository.findAll(false);
+            List<Facility> facilities = facilityRepository.findAll(includePending).stream()
+                    .filter(f -> f.getPublicationStatus() != PublicationStatus.ARCHIVED)
+                    .filter(f -> !Double.isNaN(f.getLatitude()) && !Double.isNaN(f.getLongitude()))
+                    .filter(f -> !(Math.abs(f.getLatitude()) < 1e-6 && Math.abs(f.getLongitude()) < 1e-6))
+                    .toList();
             if (searchQuery != null && !searchQuery.isBlank()) {
                 String q = searchQuery.trim().toLowerCase(java.util.Locale.ROOT);
                 facilities = facilities.stream()
-                        .filter(f -> (f.getFacilityName() != null && f.getFacilityName().toLowerCase().contains(q))
-                                || (f.getAddress() != null && f.getAddress().toLowerCase().contains(q)))
+                        .filter(f -> (f.getFacilityName() != null && f.getFacilityName().toLowerCase(java.util.Locale.ROOT).contains(q))
+                                || (f.getAddress() != null && f.getAddress().toLowerCase(java.util.Locale.ROOT).contains(q))
+                                || (f.getCity() != null && f.getCity().toLowerCase(java.util.Locale.ROOT).contains(q))
+                                || (f.getCategoryName() != null && f.getCategoryName().toLowerCase(java.util.Locale.ROOT).contains(q)))
                         .toList();
             }
 
-            List<PresencePoint> presences = presenceRepository.findPublicPresencePoints();
-            Facility nearest = facilities.stream()
-                    .min(Comparator.comparingDouble(f -> DistanceCalculator.distanceMeters(
+            List<Facility> sorted = facilities.stream()
+                    .sorted(Comparator.comparingDouble(f -> DistanceCalculator.distanceMeters(
                             originLat, originLng, f.getLatitude(), f.getLongitude())))
-                    .orElse(null);
+                    .toList();
+
+            List<PresencePoint> presences = presenceRepository.findPublicPresencePoints();
+            Facility nearest = sorted.isEmpty() ? null : sorted.get(0);
             double nearestDist = nearest != null
                     ? DistanceCalculator.distanceMeters(originLat, originLng, nearest.getLatitude(), nearest.getLongitude())
                     : 0.0;
-            return new MapSnapshot(facilities, presences, nearest, nearestDist);
+            return new MapSnapshot(sorted, presences, nearest, nearestDist);
         });
     }
 

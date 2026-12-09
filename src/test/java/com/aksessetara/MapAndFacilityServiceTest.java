@@ -54,6 +54,10 @@ class MapAndFacilityServiceTest {
         assertEquals(3, snapshot.presencePoints().size());
         assertNotNull(snapshot.nearestFacility());
         assertEquals("Stasiun MRT Bundaran HI", snapshot.nearestFacility().getFacilityName());
+
+        MapService.MapSnapshot withPending = mapService.loadMapSnapshotAsync(null, true).join();
+        assertEquals(6, withPending.facilities().size());
+        assertEquals("Stasiun MRT Bundaran HI", withPending.facilities().get(0).getFacilityName());
     }
 
     @Test

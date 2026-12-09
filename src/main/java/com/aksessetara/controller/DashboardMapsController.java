@@ -4,6 +4,7 @@ import com.aksessetara.api.OsmApiClient;
 import com.aksessetara.config.AppContext;
 import com.aksessetara.enums.AssistanceStatus;
 import com.aksessetara.enums.AvailabilityStatus;
+import com.aksessetara.enums.PublicationStatus;
 import com.aksessetara.model.Facility;
 import com.aksessetara.model.FacilityAccessibility;
 import com.aksessetara.model.PresencePoint;
@@ -50,6 +51,7 @@ public class DashboardMapsController {
 
     @FXML private ComboBox<String> cityCombo;
     @FXML private ToggleButton toggleFacilitiesBtn;
+    @FXML private ToggleButton togglePendingBtn;
     @FXML private ToggleButton togglePresenceBtn;
     @FXML private ToggleButton moveLocationBtn;
     @FXML private Button switchMapModeBtn;
@@ -70,9 +72,12 @@ public class DashboardMapsController {
     @FXML private Label nearestMetaLabel;
     @FXML private Label nearestFeatureBadge;
     @FXML private Label routeSummaryLabel;
+    @FXML private Label nearbyListHintLabel;
+    @FXML private VBox nearbyFacilitiesBox;
 
     @FXML private ScrollPane facilityDrawer;
     @FXML private Label drawerFacilityTitle;
+    @FXML private Label drawerFacilityStatus;
     @FXML private Label drawerFacilityMeta;
     @FXML private Label drawerFacilityCoords;
     @FXML private VBox drawerFeaturesBox;
@@ -96,6 +101,9 @@ public class DashboardMapsController {
     private double[] pendingCenterCoords;
     private double[] activeRouteTarget;
     private String activeRouteTargetName;
+    private String lastSearchQuery;
+    private boolean fitAreaOnNextLoad;
+    private long snapshotRequestSeq;
 
     private List<Facility> currentFacilities = List.of();
     private List<PresencePoint> currentPresencePoints = List.of();
@@ -205,9 +213,15 @@ public class DashboardMapsController {
     }
 
     public void refreshData(String searchQuery) {
+        this.lastSearchQuery = searchQuery;
+        final long requestId = ++snapshotRequestSeq;
+        boolean includePending = togglePendingBtn == null || togglePendingBtn.isSelected();
         updateUserCoordsLabel();
-        mapService.loadMapSnapshotAsync(searchQuery)
+        mapService.loadMapSnapshotAsync(searchQuery, includePending)
                 .whenComplete((snapshot, error) -> AsyncUiRunner.runOnUi(() -> {
+                    if (requestId != snapshotRequestSeq) {
+                        return;
+                    }
                     if (error != null || snapshot == null) {
                         mapStatusLabel.setText("Gagal memuat data peta.");
                         return;
@@ -223,14 +237,14 @@ public class DashboardMapsController {
                         nearestNameLabel.setText(safe(nearestFacility.getFacilityName()));
                         nearestMetaLabel.setText(safe(nearestFacility.getCategoryName()) + " · "
                                 + DistanceCalculator.formatDistance(snapshot.nearestDistanceMeters()));
-                        nearestFeatureBadge.setText(nearestFacility.hasAvailableFeature("RAMP")
-                                ? "✓  Ramp tersedia"
-                                : "✓  Terdekat");
+                        nearestFeatureBadge.setText(buildNearestBadgeText(nearestFacility));
                     } else {
                         nearestNameLabel.setText("Belum ada fasilitas");
                         nearestMetaLabel.setText("Ubah pencarian atau kota");
                         nearestFeatureBadge.setText("?  Tidak ada hasil");
                     }
+
+                    renderNearbyFacilitiesList();
 
                     // Update open drawer distance live if one is currently shown
                     if (facilityDrawer.isVisible() && selectedFacility != null) {
@@ -254,7 +268,84 @@ public class DashboardMapsController {
                             mapService.getUserLongitude(),
                             mapService.getSelectedCity()
                     );
+
+                    if (fitAreaOnNextLoad) {
+                        fitAreaOnNextLoad = false;
+                        fitFacilitiesToCurrentArea();
+                    }
                 }));
+    }
+
+    private String buildNearestBadgeText(Facility facility) {
+        if (facility.hasAvailableFeature("RAMP")) {
+            return "✓  Ramp tersedia";
+        }
+        if (facility.hasAvailableFeature("LIFT")) {
+            return "✓  Lift tersedia";
+        }
+        if (facility.hasAvailableFeature("GUIDING_BLOCK")) {
+            return "✓  Guiding Block tersedia";
+        }
+        return facility.getPublicationStatus() == PublicationStatus.PUBLISHED
+                ? "✓  Terverifikasi"
+                : "?  Menunggu verifikasi";
+    }
+
+    private void renderNearbyFacilitiesList() {
+        if (nearbyFacilitiesBox == null) {
+            return;
+        }
+        nearbyFacilitiesBox.getChildren().clear();
+        if (currentFacilities.isEmpty()) {
+            Label empty = new Label("Belum ada fasilitas pada filter ini.");
+            empty.getStyleClass().add("caption-text");
+            nearbyFacilitiesBox.getChildren().add(empty);
+            if (nearbyListHintLabel != null) {
+                nearbyListHintLabel.setText("0 lokasi");
+            }
+            return;
+        }
+
+        int limit = Math.min(15, currentFacilities.size());
+        if (nearbyListHintLabel != null) {
+            nearbyListHintLabel.setText("Menampilkan " + limit + " terdekat");
+        }
+
+        double uLat = mapService.getUserLatitude();
+        double uLng = mapService.getUserLongitude();
+        for (int i = 0; i < limit; i++) {
+            Facility f = currentFacilities.get(i);
+            double dist = DistanceCalculator.distanceMeters(uLat, uLng, f.getLatitude(), f.getLongitude());
+            boolean verified = f.getPublicationStatus() == PublicationStatus.PUBLISHED;
+
+            VBox card = new VBox(4.0);
+            card.getStyleClass().add("nearby-facility-item");
+            card.setOnMouseClicked(e -> focusFacility(f));
+
+            HBox header = new HBox(6.0);
+            header.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+            Label nameLbl = new Label(safe(f.getFacilityName()));
+            nameLbl.getStyleClass().add("nearby-facility-title");
+            nameLbl.setWrapText(true);
+            HBox.setHgrow(nameLbl, Priority.ALWAYS);
+
+            Label statusLbl = new Label(verified ? "✓" : "Draf");
+            statusLbl.getStyleClass().addAll(
+                    verified ? "badge-available" : "badge-unknown",
+                    "nearby-badge-mini"
+            );
+            header.getChildren().addAll(nameLbl, statusLbl);
+
+            String meta = safe(f.getCategoryName())
+                    + (f.getCity() != null && !f.getCity().isBlank() ? " · " + f.getCity() : "")
+                    + " · " + DistanceCalculator.formatDistance(dist);
+            Label metaLbl = new Label(meta);
+            metaLbl.getStyleClass().add("caption-text");
+            metaLbl.setWrapText(true);
+
+            card.getChildren().addAll(header, metaLbl);
+            nearbyFacilitiesBox.getChildren().add(card);
+        }
     }
 
     public void searchAndCenter(String query) {
@@ -281,10 +372,11 @@ public class DashboardMapsController {
             return;
         }
         openFacilityDrawer(facility);
+        schematicMapView.setSelectedFacilityId(facility.getFacilityId());
         schematicMapView.centerCamera(facility.getLatitude(), facility.getLongitude(), false);
         if (leafletReady && !schematicMode) {
-            execJs(String.format(Locale.US, "recenter(%.6f, %.6f)",
-                    facility.getLatitude(), facility.getLongitude()));
+            execJs(String.format(Locale.US, "focusFacilityPin(%d, %.6f, %.6f)",
+                    facility.getFacilityId(), facility.getLatitude(), facility.getLongitude()));
         } else {
             pendingCenterCoords = new double[]{facility.getLatitude(), facility.getLongitude()};
         }
@@ -306,11 +398,19 @@ public class DashboardMapsController {
                 mapService.getUserLatitude(), mapService.getUserLongitude()));
         execJs("setMoveMode(" + moveLocationMode + ")");
 
+        double uLat = mapService.getUserLatitude();
+        double uLng = mapService.getUserLongitude();
         List<Map<String, Object>> facPayload = new ArrayList<>();
         for (Facility f : currentFacilities) {
+            double dist = DistanceCalculator.distanceMeters(uLat, uLng, f.getLatitude(), f.getLongitude());
             Map<String, Object> item = new HashMap<>();
             item.put("id", f.getFacilityId());
             item.put("name", safe(f.getFacilityName()));
+            item.put("shortName", abbreviateLabel(f.getFacilityName()));
+            item.put("category", safe(f.getCategoryName()));
+            item.put("distance", DistanceCalculator.formatDistance(dist));
+            item.put("verified", f.getPublicationStatus() == PublicationStatus.PUBLISHED);
+            item.put("features", summarizeAvailableFeatures(f));
             item.put("lat", f.getLatitude());
             item.put("lng", f.getLongitude());
             item.put("symbol", SchematicMapView.symbolForCategory(f.getCategoryName()));
@@ -348,6 +448,31 @@ public class DashboardMapsController {
         }
     }
 
+    private static String abbreviateLabel(String name) {
+        if (name == null || name.isBlank()) {
+            return "Fasilitas";
+        }
+        String trimmed = name.trim();
+        return trimmed.length() > 26 ? trimmed.substring(0, 25) + "…" : trimmed;
+    }
+
+    private static String summarizeAvailableFeatures(Facility facility) {
+        if (facility == null || facility.getAccessibilityItems() == null) {
+            return "";
+        }
+        List<String> available = new ArrayList<>();
+        for (FacilityAccessibility item : facility.getAccessibilityItems()) {
+            if (item.getAvailability() == AvailabilityStatus.AVAILABLE
+                    && item.getFeatureName() != null && !item.getFeatureName().isBlank()) {
+                available.add("✓ " + item.getFeatureName());
+                if (available.size() >= 3) {
+                    break;
+                }
+            }
+        }
+        return String.join(" · ", available);
+    }
+
     @FXML
     private void handleCityChanged() {
         String city = cityCombo.getValue();
@@ -356,6 +481,7 @@ public class DashboardMapsController {
         activeRouteTarget = null;
         activeRouteTargetName = null;
         pendingCenterCoords = null;
+        fitAreaOnNextLoad = true;
 
         schematicMapView.setRouteCoords(List.of());
         schematicMapView.centerCamera(mapService.getUserLatitude(), mapService.getUserLongitude(), true);
@@ -366,6 +492,51 @@ public class DashboardMapsController {
                     mapService.getUserLatitude(), mapService.getUserLongitude()));
         }
         refreshData(null);
+    }
+
+    @FXML
+    private void handlePendingToggle() {
+        refreshData(lastSearchQuery);
+    }
+
+    @FXML
+    private void handleFitFacilities() {
+        fitFacilitiesToCurrentArea();
+    }
+
+    private void fitFacilitiesToCurrentArea() {
+        if (currentFacilities.isEmpty()) {
+            handleRecenter();
+            return;
+        }
+        String city = safe(mapService.getSelectedCity()).toLowerCase(Locale.ROOT);
+        double uLat = mapService.getUserLatitude();
+        double uLng = mapService.getUserLongitude();
+
+        List<Facility> areaTargets = currentFacilities.stream()
+                .filter(f -> (f.getCity() != null && f.getCity().toLowerCase(Locale.ROOT).contains(city))
+                        || DistanceCalculator.distanceMeters(uLat, uLng, f.getLatitude(), f.getLongitude()) <= 25_000.0)
+                .toList();
+
+        List<Facility> targets = areaTargets.isEmpty() ? currentFacilities : areaTargets;
+        schematicMapView.fitFacilities(targets);
+
+        if (leafletReady && !schematicMode) {
+            List<double[]> coords = new ArrayList<>();
+            for (Facility f : targets) {
+                coords.add(new double[]{f.getLatitude(), f.getLongitude()});
+            }
+            if (!areaTargets.isEmpty()) {
+                coords.add(new double[]{uLat, uLng});
+            }
+            String json = GSON.toJson(coords);
+            execJs("fitBoundsToCoords(" + GSON.toJson(json) + ")");
+        }
+
+        mapStatusLabel.setText(areaTargets.isEmpty()
+                ? "Menampilkan seluruh " + targets.size() + " fasilitas di peta."
+                : "Menampilkan " + targets.size() + " fasilitas di sekitar " + safe(mapService.getSelectedCity())
+                        + " (total " + currentFacilities.size() + " fasilitas).");
     }
 
     @FXML
@@ -490,7 +661,7 @@ public class DashboardMapsController {
     @FXML
     private void handleOpenNearestDetail() {
         if (nearestFacility != null) {
-            openFacilityDrawer(nearestFacility);
+            focusFacility(nearestFacility);
         }
     }
 
@@ -525,6 +696,10 @@ public class DashboardMapsController {
         facilityDrawer.setManaged(false);
         presenceDrawer.setVisible(false);
         presenceDrawer.setManaged(false);
+        schematicMapView.setSelectedFacilityId(null);
+        if (leafletReady && !schematicMode) {
+            execJs("clearSelectedFacility()");
+        }
     }
 
     private void drawRouteTo(double targetLat, double targetLng, String targetName) {
@@ -553,11 +728,18 @@ public class DashboardMapsController {
 
     private void openFacilityDrawer(Facility facility) {
         this.selectedFacility = facility;
+        schematicMapView.setSelectedFacilityId(facility.getFacilityId());
         double dist = DistanceCalculator.distanceMeters(
                 mapService.getUserLatitude(), mapService.getUserLongitude(),
                 facility.getLatitude(), facility.getLongitude());
 
         drawerFacilityTitle.setText(safe(facility.getFacilityName()));
+        if (drawerFacilityStatus != null) {
+            boolean verified = facility.getPublicationStatus() == PublicationStatus.PUBLISHED;
+            drawerFacilityStatus.setText(verified ? "✓  Terverifikasi" : "?  Menunggu Verifikasi");
+            drawerFacilityStatus.getStyleClass().removeAll("badge-available", "badge-unknown");
+            drawerFacilityStatus.getStyleClass().add(verified ? "badge-available" : "badge-unknown");
+        }
         drawerFacilityMeta.setText(safe(facility.getCategoryName()) + " · " + DistanceCalculator.formatDistance(dist));
         drawerFacilityCoords.setText(String.format(Locale.US, "⌖  %.4f, %.4f",
                 facility.getLatitude(), facility.getLongitude()));

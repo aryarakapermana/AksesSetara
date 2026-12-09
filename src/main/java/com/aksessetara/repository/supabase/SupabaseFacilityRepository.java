@@ -58,7 +58,7 @@ public class SupabaseFacilityRepository implements FacilityRepository {
             String path = "/rest/v1/facilities?select=*,facility_categories(category_name),"
                     + "facility_accessibility(feature_id,availability,notes,accessibility_features(feature_code,feature_name))"
                     + filter;
-            String resp = getWithPublicFallback(path, !includeUnpublished);
+            String resp = getWithPublicFallback(path, true);
             return JsonUtil.parseFacilities(resp);
         } catch (ApiException e) {
             return fallback.findAll(includeUnpublished);

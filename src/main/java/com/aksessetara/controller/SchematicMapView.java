@@ -1,6 +1,7 @@
 package com.aksessetara.controller;
 
 import com.aksessetara.enums.AssistanceStatus;
+import com.aksessetara.enums.PublicationStatus;
 import com.aksessetara.model.Facility;
 import com.aksessetara.model.PresencePoint;
 import com.aksessetara.util.DistanceCalculator;
@@ -21,6 +22,7 @@ import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -35,7 +37,7 @@ import java.util.function.Consumer;
 public class SchematicMapView {
 
     public static final double BASE_SCALE = 21500.0;
-    private static final double MIN_ZOOM = 0.45;
+    private static final double MIN_ZOOM = 0.05;
     private static final double MAX_ZOOM = 3.50;
     private static final double GRID_STEP_DEG = 0.0042;
 
@@ -64,6 +66,7 @@ public class SchematicMapView {
     private final Map<String, double[]> screenPresenceCoords = new HashMap<>();
 
     private Long hoveredFacilityId;
+    private Long selectedFacilityId;
     private String hoveredPresenceId;
     private boolean hoveringUserPin;
 
@@ -177,6 +180,47 @@ public class SchematicMapView {
     public void setMoveLocationMode(boolean active) {
         this.moveLocationMode = active;
         canvas.setCursor(active ? Cursor.CROSSHAIR : Cursor.OPEN_HAND);
+        render();
+    }
+
+    public void setSelectedFacilityId(Long facilityId) {
+        this.selectedFacilityId = facilityId;
+        render();
+    }
+
+    public void fitFacilities(List<Facility> targets) {
+        if (targets == null || targets.isEmpty()) {
+            centerCamera(userLat, userLng, true);
+            return;
+        }
+        double minLat = Double.MAX_VALUE;
+        double maxLat = -Double.MAX_VALUE;
+        double minLng = Double.MAX_VALUE;
+        double maxLng = -Double.MAX_VALUE;
+        int validCount = 0;
+        for (Facility f : targets) {
+            if (f == null || Double.isNaN(f.getLatitude()) || Double.isNaN(f.getLongitude())) {
+                continue;
+            }
+            minLat = Math.min(minLat, f.getLatitude());
+            maxLat = Math.max(maxLat, f.getLatitude());
+            minLng = Math.min(minLng, f.getLongitude());
+            maxLng = Math.max(maxLng, f.getLongitude());
+            validCount++;
+        }
+        if (validCount == 0) {
+            centerCamera(userLat, userLng, true);
+            return;
+        }
+        this.cameraLat = (minLat + maxLat) / 2.0;
+        this.cameraLng = (minLng + maxLng) / 2.0;
+
+        double w = Math.max(420.0, canvas.getWidth());
+        double h = Math.max(320.0, canvas.getHeight());
+        double spanLat = Math.max(0.012, (maxLat - minLat) * 1.35);
+        double spanLng = Math.max(0.012, (maxLng - minLng) * 1.35);
+        double neededScale = Math.min(h / spanLat, w / spanLng);
+        this.zoom = clampZoom(neededScale / BASE_SCALE);
         render();
     }
 
@@ -441,6 +485,11 @@ public class SchematicMapView {
     }
 
     private void drawWorldNeighborhoodBlocks(GraphicsContext gc, double w, double h, double scale) {
+        double cellPx = GRID_STEP_DEG * scale;
+        if (cellPx < 14.0) {
+            // Skip dense city-block grid when zoomed out to metropolitan/regional view
+            return;
+        }
         double[] topLeft = unproject(0, 0, cameraLat, cameraLng, w, h, scale);
         double[] bottomRight = unproject(w, h, cameraLat, cameraLng, w, h, scale);
 
@@ -449,7 +498,6 @@ public class SchematicMapView {
         double minLng = Math.floor(topLeft[1] / GRID_STEP_DEG) * GRID_STEP_DEG;
         double maxLng = Math.ceil(bottomRight[1] / GRID_STEP_DEG) * GRID_STEP_DEG;
 
-        double cellPx = GRID_STEP_DEG * scale;
         double pad = Math.max(4.0, cellPx * 0.12);
         double blockSize = Math.max(12.0, cellPx - pad * 2.0);
         double arc = Math.min(18.0, blockSize * 0.24);
@@ -606,13 +654,30 @@ public class SchematicMapView {
         if (!showFacilities) {
             return;
         }
-        for (Facility f : facilities) {
+        // Draw pending pins first, then verified/selected pins on top for clear visual hierarchy
+        List<Facility> ordered = new ArrayList<>(facilities);
+        ordered.sort((a, b) -> {
+            int pa = (selectedFacilityId != null && selectedFacilityId == a.getFacilityId()) ? 2
+                    : (a.getPublicationStatus() == PublicationStatus.PUBLISHED ? 1 : 0);
+            int pb = (selectedFacilityId != null && selectedFacilityId == b.getFacilityId()) ? 2
+                    : (b.getPublicationStatus() == PublicationStatus.PUBLISHED ? 1 : 0);
+            return Integer.compare(pa, pb);
+        });
+
+        List<double[]> placedLabels = new ArrayList<>();
+        for (Facility f : ordered) {
             double[] pt = project(f.getLatitude(), f.getLongitude(), cameraLat, cameraLng, w, h, scale);
+            if (pt[0] < -40 || pt[0] > w + 40 || pt[1] < -40 || pt[1] > h + 40) {
+                continue;
+            }
             screenFacilityCoords.put(f.getFacilityId(), pt);
 
+            boolean verified = f.getPublicationStatus() == PublicationStatus.PUBLISHED;
             boolean hovered = hoveredFacilityId != null && hoveredFacilityId == f.getFacilityId();
-            double s = hovered ? 1.18 : 1.0;
-            double r = 16.0 * s;
+            boolean selected = selectedFacilityId != null && selectedFacilityId == f.getFacilityId();
+            double baseScale = verified ? 1.0 : 0.84;
+            double s = (hovered || selected) ? Math.max(1.16, baseScale * 1.24) : baseScale;
+            double r = 15.5 * s;
             double cx = pt[0];
             double cy = pt[1] - 14.0 * s;
 
@@ -620,29 +685,65 @@ public class SchematicMapView {
             gc.setFill(Color.rgb(0, 16, 91, 0.20));
             gc.fillOval(pt[0] - 8 * s, pt[1] - 3, 16 * s, 6);
 
-            // Teardrop pointer triangle
-            gc.setFill(hovered ? Color.web("#6061B6") : Color.web("#00105B"));
+            if (selected) {
+                gc.setFill(Color.rgb(96, 97, 182, 0.26));
+                gc.fillOval(cx - r - 6, cy - r - 6, (r + 6) * 2, (r + 6) * 2);
+            }
+
+            // Teardrop pointer & head
+            Color pinFill = (hovered || selected) ? Color.web("#00105B")
+                    : (verified ? Color.web("#00105B") : Color.web("#6061B6"));
+            gc.setFill(pinFill);
             gc.fillPolygon(
                     new double[]{cx - 8 * s, cx + 8 * s, pt[0]},
                     new double[]{cy + 8 * s, cy + 8 * s, pt[1] + 1},
                     3
             );
-
-            // Teardrop head
             gc.fillOval(cx - r, cy - r, r * 2, r * 2);
-            gc.setStroke(Color.WHITE);
-            gc.setLineWidth(2.4);
+            gc.setStroke(selected ? Color.web("#C9B5E0") : (verified ? Color.WHITE : Color.web("#FCF9EC")));
+            gc.setLineWidth(selected ? 3.0 : 2.2);
             gc.strokeOval(cx - r, cy - r, r * 2, r * 2);
 
+            if (verified) {
+                gc.setFill(Color.web("#1B7F46"));
+                gc.fillOval(cx + r - 9, cy - r - 2, 11, 11);
+                gc.setStroke(Color.WHITE);
+                gc.setLineWidth(1.5);
+                gc.strokeOval(cx + r - 9, cy - r - 2, 11, 11);
+            }
+
             gc.setFill(Color.WHITE);
-            gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, hovered ? 14.0 : 12.5));
+            double symFont = (hovered || selected) ? 14.0 : (verified ? 12.5 : 11.0);
+            gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, symFont));
             String sym = symbolForCategory(f.getCategoryName());
-            double sw = computeTextWidth(sym, hovered ? 14.0 : 12.5, true);
+            double sw = computeTextWidth(sym, symFont, true);
             gc.fillText(sym, cx - sw / 2.0, cy + 4.5);
 
-            // Compact name label when zoomed in enough
-            if (zoom >= 1.15 && !hovered && f.getFacilityName() != null) {
-                drawMiniPinCaption(gc, f.getFacilityName(), pt[0], pt[1] + 14);
+            // Show non-overlapping name captions when zoomed in, verified, or selected
+            boolean shouldTryLabel = !hovered && f.getFacilityName() != null
+                    && (selected || (verified && zoom >= 0.45) || zoom >= 0.85);
+            if (shouldTryLabel) {
+                String label = f.getFacilityName().length() > 24
+                        ? f.getFacilityName().substring(0, 23) + "…"
+                        : f.getFacilityName();
+                double tw = computeTextWidth(label, 11.0, true) + 14.0;
+                double lx = pt[0] - tw / 2.0;
+                double ly = pt[1] + 2.0;
+                double lh = 19.0;
+                boolean overlaps = false;
+                if (!selected) {
+                    for (double[] box : placedLabels) {
+                        if (lx < box[0] + box[2] + 4 && lx + tw + 4 > box[0]
+                                && ly < box[1] + box[3] + 3 && ly + lh + 3 > box[1]) {
+                            overlaps = true;
+                            break;
+                        }
+                    }
+                }
+                if (!overlaps) {
+                    placedLabels.add(new double[]{lx, ly, tw, lh});
+                    drawMiniPinCaption(gc, label, pt[0], pt[1] + 15.0, selected);
+                }
             }
         }
     }
@@ -733,16 +834,20 @@ public class SchematicMapView {
     }
 
     private void drawMiniPinCaption(GraphicsContext gc, String text, double centerX, double baselineY) {
+        drawMiniPinCaption(gc, text, centerX, baselineY, false);
+    }
+
+    private void drawMiniPinCaption(GraphicsContext gc, String text, double centerX, double baselineY, boolean emphasized) {
         String label = text.length() > 26 ? text.substring(0, 25) + "…" : text;
-        double tw = computeTextWidth(label, 11.5, true) + 14.0;
-        gc.setFill(Color.rgb(255, 255, 255, 0.92));
+        double tw = computeTextWidth(label, 11.0, true) + 14.0;
+        gc.setFill(emphasized ? Color.web("#00105B") : Color.rgb(255, 255, 255, 0.93));
         gc.fillRoundRect(centerX - tw / 2.0, baselineY - 13, tw, 19, 10, 10);
-        gc.setStroke(Color.rgb(0, 16, 91, 0.18));
+        gc.setStroke(emphasized ? Color.web("#C9B5E0") : Color.rgb(0, 16, 91, 0.18));
         gc.setLineWidth(1.0);
         gc.strokeRoundRect(centerX - tw / 2.0, baselineY - 13, tw, 19, 10, 10);
 
-        gc.setFill(Color.web("#00105B"));
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 11.5));
+        gc.setFill(emphasized ? Color.WHITE : Color.web("#00105B"));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 11.0));
         gc.fillText(label, centerX - tw / 2.0 + 7.0, baselineY + 1);
     }
 
@@ -759,8 +864,10 @@ public class SchematicMapView {
             if (pt != null && fac != null) {
                 double dist = DistanceCalculator.distanceMeters(userLat, userLng, fac.getLatitude(), fac.getLongitude());
                 String title = fac.getFacilityName() != null ? fac.getFacilityName() : "Fasilitas";
+                String statusTag = fac.getPublicationStatus() == PublicationStatus.PUBLISHED
+                        ? "✓ Terverifikasi" : "? Draf";
                 String sub = (fac.getCategoryName() != null ? fac.getCategoryName() : "Publik")
-                        + " · " + DistanceCalculator.formatDistance(dist) + " · Klik untuk detail";
+                        + " · " + DistanceCalculator.formatDistance(dist) + " · " + statusTag;
                 drawFloatingBubble(gc, title, sub, pt[0], pt[1] - 38, w);
             }
         } else if (hoveredPresenceId != null) {
@@ -808,8 +915,13 @@ public class SchematicMapView {
     private void drawScaleBar(GraphicsContext gc, double h, double scale) {
         double metersPerPixel = 111_320.0 / scale;
         double targetMeters = metersPerPixel * 80.0;
-        int roundedMeters = targetMeters > 1000 ? 1500
-                : (targetMeters > 600 ? 1000 : (targetMeters > 350 ? 500 : (targetMeters > 180 ? 250 : 100)));
+        int roundedMeters = targetMeters > 15000 ? 20000
+                : (targetMeters > 7500 ? 10000
+                : (targetMeters > 3500 ? 5000
+                : (targetMeters > 1500 ? 2000
+                : (targetMeters > 600 ? 1000
+                : (targetMeters > 350 ? 500
+                : (targetMeters > 180 ? 250 : 100))))));
         double barPx = Math.max(44.0, Math.min(130.0, roundedMeters / metersPerPixel));
 
         double x = 16.0;
