@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS public.facilities (
 CREATE INDEX IF NOT EXISTS idx_facilities_city ON public.facilities(city);
 CREATE INDEX IF NOT EXISTS idx_facilities_status ON public.facilities(publication_status);
 CREATE INDEX IF NOT EXISTS idx_facilities_category ON public.facilities(category_id);
+CREATE INDEX IF NOT EXISTS idx_facilities_created_by ON public.facilities(created_by);
 
 CREATE TABLE IF NOT EXISTS public.accessibility_features (
     feature_id BIGSERIAL PRIMARY KEY,
@@ -60,6 +61,8 @@ CREATE TABLE IF NOT EXISTS public.facility_accessibility (
     notes TEXT,
     PRIMARY KEY (facility_id, feature_id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_facility_accessibility_feature ON public.facility_accessibility(feature_id);
 
 -- Admin-only field audit and verification reports
 CREATE TABLE IF NOT EXISTS public.reports (
@@ -78,6 +81,8 @@ CREATE TABLE IF NOT EXISTS public.reports (
 
 CREATE INDEX IF NOT EXISTS idx_reports_status ON public.reports(status);
 CREATE INDEX IF NOT EXISTS idx_reports_facility ON public.reports(facility_id);
+CREATE INDEX IF NOT EXISTS idx_reports_user_id ON public.reports(user_id);
+CREATE INDEX IF NOT EXISTS idx_reports_reviewed_by ON public.reports(reviewed_by);
 
 CREATE TABLE IF NOT EXISTS public.report_status_history (
     history_id BIGSERIAL PRIMARY KEY,
@@ -90,3 +95,4 @@ CREATE TABLE IF NOT EXISTS public.report_status_history (
 );
 
 CREATE INDEX IF NOT EXISTS idx_report_history_report_id ON public.report_status_history(report_id);
+CREATE INDEX IF NOT EXISTS idx_report_history_changed_by ON public.report_status_history(changed_by);
