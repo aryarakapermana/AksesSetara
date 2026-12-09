@@ -45,7 +45,7 @@ import java.util.Map;
  */
 public class AdminFacilitiesController {
 
-    private static final int PAGE_SIZE = 5;
+    private static final int PAGE_SIZE = 15;
 
     @FXML private ToggleButton tabFacilitiesBtn;
     @FXML private ToggleButton tabCategoriesBtn;
@@ -61,10 +61,12 @@ public class AdminFacilitiesController {
     @FXML private VBox featuresWorkspace;
 
     @FXML private TextField adminSearchField;
+    @FXML private ComboBox<String> adminStatusFilterCombo;
     @FXML private Button sortButton;
     @FXML private TableView<Facility> facilityTable;
     @FXML private TableColumn<Facility, String> colName;
     @FXML private TableColumn<Facility, String> colCategory;
+    @FXML private TableColumn<Facility, String> colCity;
     @FXML private TableColumn<Facility, String> colStatus;
     @FXML private Label paginationInfoLabel;
     @FXML private Label pageNumberLabel;
@@ -117,7 +119,16 @@ public class AdminFacilitiesController {
 
         colName.setCellValueFactory(data -> new SimpleStringProperty(safe(data.getValue().getFacilityName())));
         colCategory.setCellValueFactory(data -> new SimpleStringProperty(safe(data.getValue().getCategoryName())));
+        colCity.setCellValueFactory(data -> new SimpleStringProperty(safe(data.getValue().getCity())));
         colStatus.setCellValueFactory(data -> new SimpleStringProperty(formatPublicationStatus(data.getValue().getPublicationStatus())));
+
+        facilityTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        categoryTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        featureTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+
+        adminStatusFilterCombo.setItems(FXCollections.observableArrayList(
+                "Semua status", "Dipublikasikan", "Draf", "Diarsipkan"));
+        adminStatusFilterCombo.getSelectionModel().selectFirst();
 
         colCatName.setCellValueFactory(data -> new SimpleStringProperty(safe(data.getValue().getCategoryName())));
         colCatDesc.setCellValueFactory(data -> new SimpleStringProperty(safe(data.getValue().getDescription())));
@@ -252,6 +263,7 @@ public class AdminFacilitiesController {
         String q = adminSearchField.getText() != null
                 ? adminSearchField.getText().trim().toLowerCase(Locale.ROOT)
                 : "";
+        String statusFilter = adminStatusFilterCombo != null ? adminStatusFilterCombo.getValue() : "Semua status";
         Comparator<Facility> cmp = Comparator.comparing(
                 f -> f.getFacilityName() != null ? f.getFacilityName().toLowerCase(Locale.ROOT) : "");
         if (!sortAscending) {
@@ -259,11 +271,26 @@ public class AdminFacilitiesController {
         }
         this.filteredFacilities = allFacilities.stream()
                 .filter(f -> q.isEmpty()
-                        || (f.getFacilityName() != null && f.getFacilityName().toLowerCase(Locale.ROOT).contains(q)))
+                        || (f.getFacilityName() != null && f.getFacilityName().toLowerCase(Locale.ROOT).contains(q))
+                        || (f.getCity() != null && f.getCity().toLowerCase(Locale.ROOT).contains(q)))
+                .filter(f -> matchesStatusFilter(f.getPublicationStatus(), statusFilter))
                 .sorted(cmp)
                 .toList();
         this.currentPage = 0;
         renderPage();
+    }
+
+    private static boolean matchesStatusFilter(PublicationStatus status, String filter) {
+        if (filter == null || "Semua status".equals(filter)) {
+            return true;
+        }
+        if ("Dipublikasikan".equals(filter)) {
+            return status == PublicationStatus.PUBLISHED;
+        }
+        if ("Diarsipkan".equals(filter)) {
+            return status == PublicationStatus.ARCHIVED;
+        }
+        return status == PublicationStatus.PENDING || status == null;
     }
 
     @FXML
@@ -292,11 +319,12 @@ public class AdminFacilitiesController {
 
     private void renderPage() {
         int total = filteredFacilities.size();
+        int totalPages = Math.max(1, (total + PAGE_SIZE - 1) / PAGE_SIZE);
         int from = total == 0 ? 0 : currentPage * PAGE_SIZE;
         int to = Math.min(total, from + PAGE_SIZE);
         facilityTable.setItems(FXCollections.observableArrayList(filteredFacilities.subList(from, to)));
         paginationInfoLabel.setText(total == 0 ? "0 fasilitas" : (from + 1) + "–" + to + " dari " + total + " fasilitas");
-        pageNumberLabel.setText(String.valueOf(currentPage + 1));
+        pageNumberLabel.setText((currentPage + 1) + " / " + totalPages);
     }
 
     @FXML

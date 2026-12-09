@@ -92,18 +92,21 @@
                 <Label text="Daftar fasilitas" styleClass="heading-md"/>
 
                 <HBox spacing="10.0" alignment="CENTER_LEFT">
-                    <TextField fx:id="adminSearchField" promptText="⌕  Cari fasilitas…"
+                    <TextField fx:id="adminSearchField" promptText="⌕  Cari nama fasilitas atau kota…"
                                onKeyReleased="#handleFilterFacilities"
                                HBox.hgrow="ALWAYS" styleClass="input-field"/>
+                    <ComboBox fx:id="adminStatusFilterCombo" prefWidth="165.0"
+                              onAction="#handleFilterFacilities" styleClass="input-combo"/>
                     <Button fx:id="sortButton" text="Urutkan: Nama  ↓" onAction="#handleToggleSort"
                             styleClass="btn-secondary"/>
                 </HBox>
 
-                <TableView fx:id="facilityTable" prefHeight="340.0">
+                <TableView fx:id="facilityTable" prefHeight="460.0">
                     <columns>
-                        <TableColumn fx:id="colName" text="Nama fasilitas" prefWidth="200.0"/>
-                        <TableColumn fx:id="colCategory" text="Kategori" prefWidth="120.0"/>
-                        <TableColumn fx:id="colStatus" text="Status" prefWidth="110.0"/>
+                        <TableColumn fx:id="colName" text="Nama fasilitas" prefWidth="240.0"/>
+                        <TableColumn fx:id="colCategory" text="Kategori" prefWidth="115.0"/>
+                        <TableColumn fx:id="colCity" text="Kota" prefWidth="125.0"/>
+                        <TableColumn fx:id="colStatus" text="Status" prefWidth="125.0"/>
                     </columns>
                 </TableView>
 

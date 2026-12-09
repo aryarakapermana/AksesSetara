@@ -82,6 +82,7 @@ public class AdminReportsController {
         colReportType.setCellValueFactory(d -> new SimpleStringProperty(formatReportType(d.getValue().getReportType())));
         colReportStatus.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().getStatus() != null ? d.getValue().getStatus().getLabel() : "-"));
+        reportsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
         reportsTable.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> {
             if (n != null) {
