@@ -78,7 +78,7 @@ public class MainShellController {
         adminNavGroup.setManaged(isAdmin);
 
         sessionBadgeLabel.setText(session.isRememberSession()
-                ? "✓  Sesi Aktif · Tidak perlu login ulang"
+                ? "✓  Sesi Aktif · Tidak perlu masuk ulang"
                 : "✓  Sesi Sementara · Berlaku hingga aplikasi ditutup");
 
         handleOpenMaps();

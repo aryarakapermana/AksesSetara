@@ -74,7 +74,7 @@
                     </VBox>
 
                     <CheckBox fx:id="rememberSessionCheckbox"
-                              text="Ingat sesi saya (Sekali Login)"
+                              text="Ingat sesi saya (Sekali Masuk)"
                               selected="true"
                               styleClass="accessible-checkbox"/>
 

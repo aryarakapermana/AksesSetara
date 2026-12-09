@@ -37,7 +37,7 @@
         <VBox spacing="10.0">
             <RadioButton fx:id="wheelchairRadio" text="Pengguna kursi roda" toggleGroup="$preferenceGroup"
                          styleClass="accessible-checkbox"/>
-            <RadioButton fx:id="lowVisionRadio" text="Low vision / penglihatan rendah" toggleGroup="$preferenceGroup"
+            <RadioButton fx:id="lowVisionRadio" text="Penglihatan rendah" toggleGroup="$preferenceGroup"
                          styleClass="accessible-checkbox"/>
             <RadioButton fx:id="hearingRadio" text="Tuli / sulit mendengar" toggleGroup="$preferenceGroup"
                          styleClass="accessible-checkbox"/>
@@ -54,7 +54,7 @@
                       text="Tampilkan titik keberadaan saya di Peta Aksesibilitas (anonim)"
                       styleClass="accessible-checkbox"/>
             <CheckBox fx:id="needsAssistanceCheck"
-                      text="Tandai status sebagai Membutuhkan Pendamping (NEEDS ASSISTANCE)"
+                      text="Tandai status sebagai Membutuhkan Pendamping"
                       styleClass="accessible-checkbox"/>
             <Label text="Titik keberadaan hanya ditampilkan dengan persetujuan Anda. Nama dan email pribadi tidak pernah ditampilkan ke pengguna lain."
                    styleClass="caption-text" wrapText="true"/>

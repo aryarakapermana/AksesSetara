@@ -1,10 +1,10 @@
 package com.aksessetara.enums;
 
 public enum ReportStatus {
-    SUBMITTED("SUBMITTED"),
-    IN_REVIEW("IN_REVIEW"),
-    RESOLVED("RESOLVED"),
-    REJECTED("REJECTED");
+    SUBMITTED("Diajukan"),
+    IN_REVIEW("Sedang Ditinjau"),
+    RESOLVED("Selesai"),
+    REJECTED("Ditolak");
 
     private final String label;
 
@@ -13,6 +13,11 @@ public enum ReportStatus {
     }
 
     public String getLabel() {
+        return label;
+    }
+
+    @Override
+    public String toString() {
         return label;
     }
 

@@ -42,7 +42,7 @@
             </VBox>
             <VBox styleClass="card-surface" HBox.hgrow="ALWAYS" spacing="4.0">
                 <padding><Insets top="14.0" right="18.0" bottom="14.0" left="18.0"/></padding>
-                <Label text="Selesai (RESOLVED)" styleClass="caption-text"/>
+                <Label text="Selesai Ditinjau" styleClass="caption-text"/>
                 <Label fx:id="resolvedReportsLabel" text="0" styleClass="metric-number"/>
             </VBox>
         </HBox>
@@ -102,7 +102,7 @@
                 </VBox>
 
                 <CheckBox fx:id="publishOnResolveCheck"
-                          text="Sekaligus publikasikan fasilitas terkait (saat RESOLVED)"
+                          text="Sekaligus publikasikan fasilitas terkait (saat status Selesai)"
                           styleClass="accessible-checkbox"/>
 
                 <Label fx:id="reportActionStatusLabel" styleClass="caption-text" wrapText="true"/>

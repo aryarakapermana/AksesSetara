@@ -63,11 +63,15 @@ public class AdminReportsController {
         this.facilityService = context.getFacilityService();
 
         statusFilterCombo.setItems(FXCollections.observableArrayList(
-                "Semua status", "SUBMITTED", "IN_REVIEW", "RESOLVED", "REJECTED"));
+                "Semua status",
+                ReportStatus.SUBMITTED.getLabel(),
+                ReportStatus.IN_REVIEW.getLabel(),
+                ReportStatus.RESOLVED.getLabel(),
+                ReportStatus.REJECTED.getLabel()));
         statusFilterCombo.getSelectionModel().selectFirst();
 
         newTypeCombo.setItems(FXCollections.observableArrayList(
-                "AUDIT_LAPANGAN", "VERIFIKASI_FASILITAS", "PEMANTAUAN_TITIK_AKSES"));
+                "Audit Lapangan", "Verifikasi Fasilitas", "Pemantauan Titik Akses"));
         newTypeCombo.getSelectionModel().selectFirst();
 
         newStatusCombo.setItems(FXCollections.observableArrayList(
@@ -75,7 +79,7 @@ public class AdminReportsController {
         newStatusCombo.getSelectionModel().selectFirst();
 
         colReportFacility.setCellValueFactory(d -> new SimpleStringProperty(safe(d.getValue().getFacilityName())));
-        colReportType.setCellValueFactory(d -> new SimpleStringProperty(safe(d.getValue().getReportType())));
+        colReportType.setCellValueFactory(d -> new SimpleStringProperty(formatReportType(d.getValue().getReportType())));
         colReportStatus.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().getStatus() != null ? d.getValue().getStatus().getLabel() : "-"));
 
@@ -90,6 +94,18 @@ public class AdminReportsController {
 
     private static String safe(String value) {
         return value != null ? value : "";
+    }
+
+    private static String formatReportType(String rawType) {
+        if (rawType == null || rawType.isBlank()) {
+            return "Audit Lapangan";
+        }
+        return switch (rawType.trim().toUpperCase(java.util.Locale.ROOT)) {
+            case "AUDIT_LAPANGAN" -> "Audit Lapangan";
+            case "VERIFIKASI_FASILITAS" -> "Verifikasi Fasilitas";
+            case "PEMANTAUAN_TITIK_AKSES" -> "Pemantauan Titik Akses";
+            default -> rawType;
+        };
     }
 
     private static String rootMessage(Throwable err) {
@@ -151,7 +167,8 @@ public class AdminReportsController {
         String filter = statusFilterCombo.getValue();
         List<Report> filtered = allReports.stream()
                 .filter(r -> filter == null || "Semua status".equals(filter)
-                        || (r.getStatus() != null && r.getStatus().name().equalsIgnoreCase(filter)))
+                        || (r.getStatus() != null && (r.getStatus().getLabel().equalsIgnoreCase(filter)
+                        || r.getStatus().name().equalsIgnoreCase(filter))))
                 .toList();
         reportsTable.setItems(FXCollections.observableArrayList(filtered));
     }
@@ -206,7 +223,7 @@ public class AdminReportsController {
                         return;
                     }
                     for (ReportStatusHistory h : histories) {
-                        String oldTxt = h.getOldStatus() != null ? h.getOldStatus().getLabel() : "NEW";
+                        String oldTxt = h.getOldStatus() != null ? h.getOldStatus().getLabel() : "Baru";
                         String newTxt = h.getNewStatus() != null ? h.getNewStatus().getLabel() : "-";
                         Label entry = new Label("• " + oldTxt + " → " + newTxt
                                 + (h.getNote() != null && !h.getNote().isBlank() ? " (" + h.getNote() + ")" : ""));

@@ -67,10 +67,10 @@ public class FacilityService {
                 throw new IllegalArgumentException("Nama fasilitas wajib diisi.");
             }
             if (Double.isNaN(facility.getLatitude()) || facility.getLatitude() < -90.0 || facility.getLatitude() > 90.0) {
-                throw new IllegalArgumentException("Latitude harus berada di rentang -90 hingga 90.");
+                throw new IllegalArgumentException("Garis Lintang harus berada di rentang -90 hingga 90.");
             }
             if (Double.isNaN(facility.getLongitude()) || facility.getLongitude() < -180.0 || facility.getLongitude() > 180.0) {
-                throw new IllegalArgumentException("Longitude harus berada di rentang -180 hingga 180.");
+                throw new IllegalArgumentException("Garis Bujur harus berada di rentang -180 hingga 180.");
             }
             facility.setFacilityName(facility.getFacilityName().trim());
             if (facility.getCity() == null || facility.getCity().isBlank()) {

@@ -165,10 +165,10 @@ public class DashboardMapsController {
                         pushAllDataToLeaflet();
                     }
                 } else {
-                    enableSchematicMode("Mode Offline · Peta Skematik Interaktif");
+                    enableSchematicMode("Mode Luring · Peta Skematik Interaktif");
                 }
             } else if (newState == Worker.State.FAILED) {
-                enableSchematicMode("Mode Offline · Peta Skematik Interaktif");
+                enableSchematicMode("Mode Luring · Peta Skematik Interaktif");
             }
         });
 
@@ -453,7 +453,7 @@ public class DashboardMapsController {
         mapWebView.setVisible(false);
         mapWebView.setManaged(false);
         switchMapModeBtn.setText("Mode OpenStreetMap");
-        mapHintPill.setText("Seret peta · Scroll zoom · Seret pin ◎ untuk pindah lokasi");
+        mapHintPill.setText("Seret peta · Gulir untuk perbesar · Seret pin ◎ untuk pindah lokasi");
         mapStatusLabel.setText(statusText);
         schematicMapView.centerCamera(mapService.getUserLatitude(), mapService.getUserLongitude(), false);
         schematicMapView.setActive(true);
@@ -605,8 +605,8 @@ public class DashboardMapsController {
                 ? point.getUpdatedAt() : "Diperbarui sekarang");
         drawerPresenceDistance.setText(DistanceCalculator.formatDistance(dist) + " dari lokasi Anda");
         drawerPresenceBadge.setText(point.getAssistanceStatus() == AssistanceStatus.NEEDS_ASSISTANCE
-                ? "♿  NEEDS ASSISTANCE"
-                : "✓  ACTIVE PRESENCE");
+                ? "♿  BUTUH PENDAMPING"
+                : "✓  LOKASI AKTIF");
 
         facilityDrawer.setVisible(false);
         facilityDrawer.setManaged(false);
@@ -629,11 +629,11 @@ public class DashboardMapsController {
     public class JsBridge {
 
         public void onMapOffline() {
-            AsyncUiRunner.runOnUi(() -> enableSchematicMode("Mode Offline · Peta Skematik Interaktif"));
+            AsyncUiRunner.runOnUi(() -> enableSchematicMode("Mode Luring · Peta Skematik Interaktif"));
         }
 
         public void onTileError() {
-            AsyncUiRunner.runOnUi(() -> enableSchematicMode("Mode Offline · Peta Skematik Interaktif"));
+            AsyncUiRunner.runOnUi(() -> enableSchematicMode("Mode Luring · Peta Skematik Interaktif"));
         }
 
         public void onFacilitySelected(long facilityId) {

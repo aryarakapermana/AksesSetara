@@ -2,7 +2,7 @@ package com.aksessetara.enums;
 
 public enum AccessibilityPreference {
     WHEELCHAIR("Pengguna kursi roda"),
-    LOW_VISION("Low vision / penglihatan rendah"),
+    LOW_VISION("Penglihatan rendah"),
     HEARING("Tuli / sulit mendengar"),
     COMPANION("Pendamping / keluarga");
 
@@ -21,6 +21,9 @@ public enum AccessibilityPreference {
             return WHEELCHAIR;
         }
         String normalized = value.trim();
+        if (normalized.toLowerCase(java.util.Locale.ROOT).contains("low vision")) {
+            return LOW_VISION;
+        }
         for (AccessibilityPreference pref : values()) {
             if (pref.name().equalsIgnoreCase(normalized) || pref.label.equalsIgnoreCase(normalized)) {
                 return pref;

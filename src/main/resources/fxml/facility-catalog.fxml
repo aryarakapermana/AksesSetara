@@ -38,10 +38,10 @@
         </HBox>
 
         <HBox spacing="10.0" alignment="CENTER_LEFT">
-            <ToggleButton fx:id="chipRamp" text="+  Ramp" onAction="#handleFilterChanged" styleClass="chip-toggle"/>
+            <ToggleButton fx:id="chipRamp" text="+  Jalur Landai (Ramp)" onAction="#handleFilterChanged" styleClass="chip-toggle"/>
             <ToggleButton fx:id="chipLift" text="+  Lift" onAction="#handleFilterChanged" styleClass="chip-toggle"/>
             <ToggleButton fx:id="chipToilet" text="+  Toilet Aksesibel" onAction="#handleFilterChanged" styleClass="chip-toggle"/>
-            <ToggleButton fx:id="chipGuiding" text="+  Guiding Block" onAction="#handleFilterChanged" styleClass="chip-toggle"/>
+            <ToggleButton fx:id="chipGuiding" text="+  Ubin Pemandu" onAction="#handleFilterChanged" styleClass="chip-toggle"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="countLabel" text="0 fasilitas" styleClass="caption-text"/>
         </HBox>
@@ -65,8 +65,8 @@
             </padding>
             <Label text="⌕" style="-fx-font-size: 32px; -fx-text-fill: #6061B6;"/>
             <Label text="Fasilitas tidak ditemukan" styleClass="heading-xl"/>
-            <Label text="Coba ubah kata kunci atau filter aksesibilitas Anda." styleClass="body-text" wrapText="true"/>
-            <Button text="Reset semua filter" onAction="#handleResetFilters" styleClass="btn-primary"/>
+            <Label text="Coba ubah kata kunci atau penyaring aksesibilitas Anda." styleClass="body-text" wrapText="true"/>
+            <Button text="Atur ulang semua penyaring" onAction="#handleResetFilters" styleClass="btn-primary"/>
         </VBox>
 
         <VBox fx:id="loadingBox" styleClass="card-surface" alignment="CENTER" spacing="10.0"

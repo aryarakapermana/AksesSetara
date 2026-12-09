@@ -1,7 +1,7 @@
 package com.aksessetara.enums;
 
 public enum UserRole {
-    MEMBER("Member"),
+    MEMBER("Pengguna"),
     ADMIN("Admin");
 
     private final String displayName;

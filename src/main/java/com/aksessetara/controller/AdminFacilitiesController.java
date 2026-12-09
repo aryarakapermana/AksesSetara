@@ -151,12 +151,12 @@ public class AdminFacilitiesController {
 
     private static String formatPublicationStatus(PublicationStatus status) {
         if (status == PublicationStatus.PUBLISHED) {
-            return "✓ Published";
+            return "✓ Dipublikasikan";
         }
         if (status == PublicationStatus.ARCHIVED) {
-            return "× Archived";
+            return "× Diarsipkan";
         }
-        return "? Draft";
+        return "? Draf";
     }
 
     private void reloadAll() {
@@ -328,7 +328,7 @@ public class AdminFacilitiesController {
 
     private void populateForm(Facility facility) {
         this.editingFacility = facility;
-        formTitleLabel.setText("Edit Titik Peta");
+        formTitleLabel.setText("Ubah Titik Peta");
         nameInput.setText(facility.getFacilityName());
         cityInput.setText(facility.getCity());
         addressInput.setText(facility.getAddress());
@@ -358,7 +358,7 @@ public class AdminFacilitiesController {
     @FXML
     private void handleResetForm() {
         this.editingFacility = null;
-        formTitleLabel.setText("Tambah / Edit Titik Peta");
+        formTitleLabel.setText("Tambah / Ubah Titik Peta");
         nameInput.clear();
         cityInput.setText(AppConfig.DEFAULT_CITY);
         addressInput.clear();
@@ -379,11 +379,11 @@ public class AdminFacilitiesController {
             lat = Double.parseDouble(latInput.getText().trim());
             lng = Double.parseDouble(lngInput.getText().trim());
         } catch (NumberFormatException e) {
-            adminFormStatusLabel.setText("×  Latitude dan Longitude harus berupa angka desimal.");
+            adminFormStatusLabel.setText("×  Garis Lintang dan Garis Bujur harus berupa angka desimal.");
             return;
         }
         if (lat < -90.0 || lat > 90.0 || lng < -180.0 || lng > 180.0) {
-            adminFormStatusLabel.setText("×  Koordinat di luar batas valid (Lat -90..90, Lng -180..180).");
+            adminFormStatusLabel.setText("×  Koordinat di luar batas valid (Lintang -90..90, Bujur -180..180).");
             return;
         }
 
@@ -444,7 +444,7 @@ public class AdminFacilitiesController {
         dialog.setTitle("Pilih Koordinat Fasilitas pada Peta");
 
         Canvas canvas = new Canvas(560, 380);
-        Label coordPreview = new Label("Klik titik di peta untuk memilih Latitude & Longitude.");
+        Label coordPreview = new Label("Klik titik di peta untuk memilih Garis Lintang & Garis Bujur.");
         coordPreview.setStyle("-fx-text-fill: #00105B; -fx-font-weight: bold;");
 
         double baseLat = AppConfig.DEFAULT_LATITUDE;

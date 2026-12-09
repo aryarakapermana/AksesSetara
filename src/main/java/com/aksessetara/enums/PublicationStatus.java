@@ -1,9 +1,9 @@
 package com.aksessetara.enums;
 
 public enum PublicationStatus {
-    PENDING("Draft"),
-    PUBLISHED("Published"),
-    ARCHIVED("Archived");
+    PENDING("Draf"),
+    PUBLISHED("Dipublikasikan"),
+    ARCHIVED("Diarsipkan");
 
     private final String displayLabel;
 

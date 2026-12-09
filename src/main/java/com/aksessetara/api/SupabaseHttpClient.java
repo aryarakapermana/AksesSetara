@@ -76,8 +76,8 @@ public class SupabaseHttpClient {
             }
             String detail = extractSafeErrorMessage(response.body());
             String message = detail.isEmpty()
-                    ? "Supabase API error (" + response.statusCode() + ")"
-                    : detail + " (HTTP " + response.statusCode() + ")";
+                    ? "Permintaan ke server Supabase gagal (kode " + response.statusCode() + ")"
+                    : detail + " (kode " + response.statusCode() + ")";
             throw new ApiException(message, response.statusCode());
         } catch (IOException e) {
             throw new ApiException("Koneksi ke server Supabase gagal.", e);

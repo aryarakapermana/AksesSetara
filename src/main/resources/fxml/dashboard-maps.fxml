@@ -214,10 +214,10 @@
                 </VBox>
 
                 <Label fx:id="drawerPresenceDistance" text="250 m dari lokasi Anda" styleClass="heading-md"/>
-                <Label text="Check-in sukarela dari pengguna/pendamping. Identitas pribadi tidak ditampilkan."
+                <Label text="Berbagi lokasi sukarela dari pengguna/pendamping. Identitas pribadi tidak ditampilkan."
                        styleClass="caption-text" wrapText="true"/>
 
-                <Label fx:id="drawerPresenceBadge" text="♿  NEEDS ASSISTANCE" styleClass="badge-assistance"/>
+                <Label fx:id="drawerPresenceBadge" text="♿  BUTUH PENDAMPING" styleClass="badge-assistance"/>
 
                 <Region VBox.vgrow="ALWAYS"/>
 

@@ -40,7 +40,7 @@
                        HBox.hgrow="SOMETIMES" styleClass="input-field"/>
 
             <Label fx:id="sessionBadgeLabel"
-                   text="✓  Sesi Aktif · Tidak perlu login ulang"
+                   text="✓  Sesi Aktif · Tidak perlu masuk ulang"
                    styleClass="badge-session"/>
 
             <Region HBox.hgrow="ALWAYS"/>
