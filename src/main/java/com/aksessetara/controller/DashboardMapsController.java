@@ -177,11 +177,30 @@ public class DashboardMapsController {
 
     private void initWebView() {
         webEngine = mapWebView.getEngine();
+        mapContainer.widthProperty().addListener((obs, o, n) -> {
+            if (leafletReady && !schematicMode) {
+                webEngine.executeScript("invalidateMapSize()");
+            }
+        });
+        mapContainer.heightProperty().addListener((obs, o, n) -> {
+            if (leafletReady && !schematicMode) {
+                webEngine.executeScript("invalidateMapSize()");
+            }
+        });
+
         webEngine.getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
             if (newState == Worker.State.SUCCEEDED) {
                 JSObject window = (JSObject) webEngine.executeScript("window");
                 window.setMember("javaBridge", jsBridge);
-                pushAllDataToLeaflet();
+                Object ready = webEngine.executeScript(String.format(Locale.US,
+                        "initMap(%.6f, %.6f)", mapService.getUserLatitude(), mapService.getUserLongitude()));
+                if (Boolean.TRUE.equals(ready)) {
+                    leafletReady = true;
+                    mapStatusLabel.setText("Peta OpenStreetMap Aktif");
+                    pushAllDataToLeaflet();
+                } else {
+                    enableSchematicMode("Mode Offline · Peta Skematik");
+                }
             } else if (newState == Worker.State.FAILED) {
                 enableSchematicMode("Mode Offline · Peta Skematik");
             }

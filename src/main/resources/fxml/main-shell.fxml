@@ -51,7 +51,7 @@
     </top>
 
     <left>
-        <VBox styleClass="sidebar-navy" prefWidth="220.0" spacing="10.0">
+        <VBox styleClass="sidebar-navy" minWidth="220.0" prefWidth="220.0" maxWidth="220.0" spacing="10.0">
             <padding>
                 <Insets top="28.0" right="16.0" bottom="24.0" left="16.0"/>
             </padding>
@@ -86,6 +86,6 @@
     </left>
 
     <center>
-        <StackPane fx:id="contentArea" styleClass="page-cream"/>
+        <StackPane fx:id="contentArea" minWidth="0.0" styleClass="page-cream"/>
     </center>
 </BorderPane>

@@ -108,14 +108,12 @@ public class MainShellController {
 
     @FXML
     public void handleOpenAdminFacilities() {
-        showPendingModuleNotice(navAdminFacilitiesButton, "Kelola Fasilitas & Titik Peta",
-                "Manajemen KPI, tabel fasilitas, dan pemilih koordinat Admin akan hadir di Fase 5.");
+        loadWorkspaceView("/fxml/admin-facilities.fxml", navAdminFacilitiesButton);
     }
 
     @FXML
     public void handleOpenAdminReports() {
-        showPendingModuleNotice(navAdminReportsButton, "Laporan & Audit Lapangan (Admin)",
-                "Manajemen laporan audit dan riwayat status Admin akan hadir di Fase 5.");
+        loadWorkspaceView("/fxml/admin-reports.fxml", navAdminReportsButton);
     }
 
     public void openFacilityDetail(Facility facility) {

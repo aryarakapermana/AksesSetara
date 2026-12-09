@@ -4,78 +4,82 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script>
+    // Disable CSS3 3D transforms in JavaFX WebView so map tiles align without gaps
+    window.L_DISABLE_3D = true;
+  </script>
   <style>
     html, body, #map {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
-      background: #FCF9EC;
+      background: #EFEAD8;
       font-family: "Segoe UI", sans-serif;
+      overflow: hidden;
     }
     .facility-pin {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       background: #00105B;
       color: #FFFFFF;
       border: 2px solid #FFFFFF;
-      box-shadow: 0 3px 10px rgba(0, 16, 91, 0.35);
+      box-shadow: 0 2px 8px rgba(0, 16, 91, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: bold;
-      font-size: 16px;
+      font-size: 15px;
+      line-height: 36px;
+      text-align: center;
     }
     .presence-wrap {
       position: relative;
-      width: 56px;
-      height: 56px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      width: 52px;
+      height: 52px;
     }
     .presence-pulse {
       position: absolute;
-      width: 52px;
-      height: 52px;
+      left: 2px;
+      top: 2px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
       background: rgba(201, 181, 224, 0.55);
       border: 2px solid #6061B6;
-      animation: radarPulse 1.5s ease-out infinite;
+      animation: radarPulse 1.6s ease-out infinite;
     }
     .presence-core {
-      position: relative;
+      position: absolute;
+      left: 9px;
+      top: 9px;
       width: 34px;
       height: 34px;
       border-radius: 50%;
       background: #6061B6;
       color: #FFFFFF;
       border: 2px solid #FFFFFF;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
+      text-align: center;
+      line-height: 30px;
+      font-size: 15px;
       font-weight: bold;
-      box-shadow: 0 3px 10px rgba(96, 97, 182, 0.45);
     }
     .user-pin {
-      width: 32px;
-      height: 32px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
       background: #6061B6;
       color: #FFFFFF;
       border: 3px solid #FFFFFF;
-      box-shadow: 0 0 0 4px rgba(96, 97, 182, 0.28);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      text-align: center;
+      line-height: 24px;
       font-weight: bold;
       font-size: 14px;
     }
     @keyframes radarPulse {
-      0% { transform: scale(0.75); opacity: 0.9; }
-      100% { transform: scale(1.28); opacity: 0.0; }
+      0% { transform: scale(0.78); opacity: 0.9; }
+      100% { transform: scale(1.25); opacity: 0.0; }
     }
   </style>
 </head>
@@ -91,45 +95,52 @@
     let showFacilities = true;
     let showPresence = true;
 
-    function notifyOffline() {
-      if (window.javaBridge && typeof window.javaBridge.onMapOffline === "function") {
-        window.javaBridge.onMapOffline();
-      }
-    }
-
     function initMap(lat, lng) {
       if (typeof L === "undefined") {
-        notifyOffline();
-        return;
-      }
-      if (map) return;
-
-      map = L.map("map", { zoomControl: false }).setView([lat, lng], 14);
-      const tileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: "&copy; OpenStreetMap"
-      });
-      tileLayer.on("tileerror", function () {
-        if (window.javaBridge && typeof window.javaBridge.onTileError === "function") {
-          window.javaBridge.onTileError();
+        if (window.javaBridge && typeof window.javaBridge.onMapOffline === "function") {
+          window.javaBridge.onMapOffline();
         }
-      });
-      tileLayer.addTo(map);
-
-      facilityLayer = L.layerGroup().addTo(map);
-      presenceLayer = L.layerGroup().addTo(map);
-      userLayer = L.layerGroup().addTo(map);
-      routeLayer = L.layerGroup().addTo(map);
-
-      map.on("click", function (e) {
-        if (window.javaBridge && typeof window.javaBridge.onMapClicked === "function") {
-          window.javaBridge.onMapClicked(e.latlng.lat, e.latlng.lng);
-        }
-      });
-
-      if (window.javaBridge && typeof window.javaBridge.onMapReady === "function") {
-        window.javaBridge.onMapReady();
+        return false;
       }
+      if (!map) {
+        map = L.map("map", {
+          zoomControl: false,
+          zoomAnimation: false,
+          fadeAnimation: false,
+          markerZoomAnimation: false
+        }).setView([lat, lng], 14);
+
+        const tileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "&copy; OpenStreetMap"
+        });
+        tileLayer.on("tileerror", function () {
+          if (window.javaBridge && typeof window.javaBridge.onTileError === "function") {
+            window.javaBridge.onTileError();
+          }
+        });
+        tileLayer.addTo(map);
+
+        facilityLayer = L.layerGroup().addTo(map);
+        presenceLayer = L.layerGroup().addTo(map);
+        userLayer = L.layerGroup().addTo(map);
+        routeLayer = L.layerGroup().addTo(map);
+
+        map.on("click", function (e) {
+          if (window.javaBridge && typeof window.javaBridge.onMapClicked === "function") {
+            window.javaBridge.onMapClicked(e.latlng.lat, e.latlng.lng);
+          }
+        });
+      }
+
+      setTimeout(function () {
+        if (map) map.invalidateSize(true);
+      }, 250);
+      return true;
+    }
+
+    function invalidateMapSize() {
+      if (map) map.invalidateSize(true);
     }
 
     function setUserLocation(lat, lng) {
@@ -138,8 +149,8 @@
       const icon = L.divIcon({
         className: "",
         html: '<div class="user-pin">◎</div>',
-        iconSize: [32, 32],
-        iconAnchor: [16, 16]
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
       });
       L.marker([lat, lng], { icon: icon }).bindTooltip("Lokasi Anda").addTo(userLayer);
     }
@@ -152,8 +163,8 @@
         const icon = L.divIcon({
           className: "",
           html: '<div class="facility-pin">' + f.symbol + '</div>',
-          iconSize: [38, 38],
-          iconAnchor: [19, 19]
+          iconSize: [36, 36],
+          iconAnchor: [18, 18]
         });
         const marker = L.marker([f.lat, f.lng], { icon: icon });
         marker.bindTooltip(f.name);
@@ -173,8 +184,8 @@
         const icon = L.divIcon({
           className: "",
           html: '<div class="presence-wrap"><div class="presence-pulse"></div><div class="presence-core">♿</div></div>',
-          iconSize: [56, 56],
-          iconAnchor: [28, 28]
+          iconSize: [52, 52],
+          iconAnchor: [26, 26]
         });
         const marker = L.marker([p.lat, p.lng], { icon: icon });
         marker.bindTooltip(p.label + " · " + p.distance);
@@ -227,12 +238,8 @@
     }
 
     function recenter(lat, lng) {
-      if (map) map.setView([lat, lng], 14, { animate: true });
+      if (map) map.setView([lat, lng], 14, { animate: false });
     }
-
-    window.addEventListener("load", function () {
-      initMap(-6.1950, 106.8200);
-    });
   </script>
 </body>
 </html>

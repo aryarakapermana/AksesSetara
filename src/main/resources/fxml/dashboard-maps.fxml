@@ -7,6 +7,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Priority?>
 <?import javafx.scene.layout.Region?>
@@ -33,7 +34,7 @@
     </HBox>
 
     <!-- Map Layer Toggles -->
-    <HBox alignment="CENTER_LEFT" spacing="10.0">
+    <FlowPane hgap="10.0" vgap="8.0" alignment="CENTER_LEFT">
         <ToggleButton fx:id="toggleFacilitiesBtn" text="✓  Fasilitas Aksesibel"
                       selected="true" onAction="#handleLayerToggle" styleClass="chip-toggle"/>
         <ToggleButton fx:id="togglePresenceBtn" text="✓  Keberadaan Disabilitas"
@@ -42,15 +43,14 @@
                 onAction="#handleToggleMoveLocation" styleClass="btn-secondary"/>
         <Button fx:id="switchMapModeBtn" text="Mode Skematik"
                 onAction="#handleToggleMapMode" styleClass="btn-secondary"/>
-        <Region HBox.hgrow="ALWAYS"/>
         <Label fx:id="mapStatusLabel" text="Memuat peta OpenStreetMap…" styleClass="caption-text"/>
-    </HBox>
+    </FlowPane>
 
     <!-- Map Canvas + Right Panel / Slide-Over Drawers -->
     <StackPane VBox.vgrow="ALWAYS">
         <HBox spacing="20.0">
             <!-- Interactive Map Area -->
-            <StackPane fx:id="mapContainer" styleClass="map-frame" HBox.hgrow="ALWAYS" minHeight="420.0">
+            <StackPane fx:id="mapContainer" styleClass="map-frame" HBox.hgrow="ALWAYS" minWidth="320.0" minHeight="420.0">
                 <WebView fx:id="mapWebView"/>
                 <Canvas fx:id="schematicCanvas" visible="false" managed="false"/>
 

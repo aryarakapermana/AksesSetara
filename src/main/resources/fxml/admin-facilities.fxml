@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.aksessetara.controller.AdminFacilitiesController"
+            fitToWidth="true"
+            style="-fx-background-color: transparent; -fx-background: #FCF9EC;">
+    <VBox styleClass="page-cream" spacing="16.0">
+        <padding>
+            <Insets top="24.0" right="28.0" bottom="24.0" left="28.0"/>
+        </padding>
+
+        <!-- Heading + Sub-tab Switcher -->
+        <HBox alignment="CENTER_LEFT" spacing="14.0">
+            <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                <Label text="Kelola akses, perluas kesempatan." styleClass="heading-xl"/>
+                <Label text="Ruang admin · kelola informasi fasilitas, koordinat peta, kategori, dan fitur aksesibilitas."
+                       styleClass="body-text"/>
+            </VBox>
+            <HBox spacing="8.0">
+                <ToggleButton fx:id="tabFacilitiesBtn" text="Fasilitas &amp; Titik Peta" selected="true"
+                              onAction="#handleSwitchSubTab" styleClass="chip-toggle"/>
+                <ToggleButton fx:id="tabCategoriesBtn" text="Kategori"
+                              onAction="#handleSwitchSubTab" styleClass="chip-toggle"/>
+                <ToggleButton fx:id="tabFeaturesBtn" text="Fitur Aksesibilitas"
+                              onAction="#handleSwitchSubTab" styleClass="chip-toggle"/>
+            </HBox>
+        </HBox>
+
+        <!-- 4 KPI Cards -->
+        <HBox spacing="14.0">
+            <VBox styleClass="card-surface" HBox.hgrow="ALWAYS" spacing="4.0">
+                <padding><Insets top="16.0" right="18.0" bottom="16.0" left="18.0"/></padding>
+                <Label text="Total Fasilitas" styleClass="caption-text"/>
+                <HBox alignment="BASELINE_LEFT" spacing="8.0">
+                    <Label fx:id="kpiTotalLabel" text="0" styleClass="metric-number"/>
+                    <Label text="Di seluruh wilayah" styleClass="caption-text"/>
+                </HBox>
+            </VBox>
+            <VBox styleClass="card-surface" HBox.hgrow="ALWAYS" spacing="4.0">
+                <padding><Insets top="16.0" right="18.0" bottom="16.0" left="18.0"/></padding>
+                <Label text="Published" styleClass="caption-text"/>
+                <HBox alignment="BASELINE_LEFT" spacing="8.0">
+                    <Label fx:id="kpiPublishedLabel" text="0" styleClass="metric-number"/>
+                    <Label text="✓  Siap ditampilkan" styleClass="caption-text"/>
+                </HBox>
+            </VBox>
+            <VBox styleClass="card-surface" HBox.hgrow="ALWAYS" spacing="4.0">
+                <padding><Insets top="16.0" right="18.0" bottom="16.0" left="18.0"/></padding>
+                <Label text="Titik Disabilitas Terpantau" styleClass="caption-text"/>
+                <HBox alignment="BASELINE_LEFT" spacing="8.0">
+                    <Label fx:id="kpiPresenceLabel" text="0" styleClass="metric-number"/>
+                    <Label text="Dengan persetujuan" styleClass="caption-text"/>
+                </HBox>
+            </VBox>
+            <VBox styleClass="card-surface" HBox.hgrow="ALWAYS" spacing="4.0">
+                <padding><Insets top="16.0" right="18.0" bottom="16.0" left="18.0"/></padding>
+                <Label text="Kategori Aktif" styleClass="caption-text"/>
+                <HBox alignment="BASELINE_LEFT" spacing="8.0">
+                    <Label fx:id="kpiCategoryLabel" text="0" styleClass="metric-number"/>
+                    <Label text="Layanan publik" styleClass="caption-text"/>
+                </HBox>
+            </VBox>
+        </HBox>
+
+        <!-- Sub-Tab 1: Facilities & Map Pin Manager -->
+        <HBox fx:id="facilitiesWorkspace" spacing="18.0" alignment="TOP_LEFT">
+            <!-- Left: Table -->
+            <VBox styleClass="card-surface" HBox.hgrow="ALWAYS" spacing="12.0">
+                <padding><Insets top="18.0" right="18.0" bottom="18.0" left="18.0"/></padding>
+                <Label text="Daftar fasilitas" styleClass="heading-md"/>
+
+                <HBox spacing="10.0" alignment="CENTER_LEFT">
+                    <TextField fx:id="adminSearchField" promptText="⌕  Cari fasilitas…"
+                               onKeyReleased="#handleFilterFacilities"
+                               HBox.hgrow="ALWAYS" styleClass="input-field"/>
+                    <Button fx:id="sortButton" text="Urutkan: Nama  ↓" onAction="#handleToggleSort"
+                            styleClass="btn-secondary"/>
+                </HBox>
+
+                <TableView fx:id="facilityTable" prefHeight="340.0">
+                    <columns>
+                        <TableColumn fx:id="colName" text="Nama fasilitas" prefWidth="200.0"/>
+                        <TableColumn fx:id="colCategory" text="Kategori" prefWidth="120.0"/>
+                        <TableColumn fx:id="colStatus" text="Status" prefWidth="110.0"/>
+                    </columns>
+                </TableView>
+
+                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                    <Label fx:id="paginationInfoLabel" text="0 fasilitas" styleClass="caption-text"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button text="Edit Terpilih" onAction="#handleEditSelectedFacility" styleClass="btn-secondary"/>
+                    <Button text="Hapus" onAction="#handleDeleteSelectedFacility" styleClass="btn-secondary"/>
+                    <Button text="‹" onAction="#handlePrevPage" styleClass="btn-secondary"/>
+                    <Label fx:id="pageNumberLabel" text="1" styleClass="field-label"/>
+                    <Button text="›" onAction="#handleNextPage" styleClass="btn-secondary"/>
+                </HBox>
+            </VBox>
+
+            <!-- Right: Add / Edit Map Pin Form -->
+            <VBox styleClass="card-surface" prefWidth="390.0" minWidth="360.0" spacing="10.0">
+                <padding><Insets top="18.0" right="18.0" bottom="18.0" left="18.0"/></padding>
+
+                <HBox alignment="CENTER_LEFT">
+                    <Label fx:id="formTitleLabel" text="Tambah / Edit Titik Peta" styleClass="heading-md"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button text="Reset" onAction="#handleResetForm" styleClass="link-action"/>
+                </HBox>
+
+                <VBox spacing="4.0">
+                    <Label text="Nama fasilitas" styleClass="field-label"/>
+                    <TextField fx:id="nameInput" promptText="Contoh: Stasiun MRT Bundaran HI" styleClass="input-field"/>
+                </VBox>
+
+                <HBox spacing="10.0">
+                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                        <Label text="Kategori" styleClass="field-label"/>
+                        <ComboBox fx:id="categoryInput" maxWidth="1.7976931348623157E308" styleClass="input-combo"/>
+                    </VBox>
+                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                        <Label text="Kota" styleClass="field-label"/>
+                        <TextField fx:id="cityInput" text="Jakarta Pusat" styleClass="input-field"/>
+                    </VBox>
+                </HBox>
+
+                <VBox spacing="4.0">
+                    <Label text="Alamat &amp; Telepon" styleClass="field-label"/>
+                    <TextField fx:id="addressInput" promptText="Alamat lengkap fasilitas" styleClass="input-field"/>
+                    <TextField fx:id="phoneInput" promptText="+62 21 ..." styleClass="input-field"/>
+                </VBox>
+
+                <HBox spacing="10.0">
+                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                        <Label text="Latitude" styleClass="field-label"/>
+                        <TextField fx:id="latInput" text="-6.1918" styleClass="input-field"/>
+                    </VBox>
+                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                        <Label text="Longitude" styleClass="field-label"/>
+                        <TextField fx:id="lngInput" text="106.8231" styleClass="input-field"/>
+                    </VBox>
+                </HBox>
+
+                <Button text="⌖  Pilih koordinat pada peta" onAction="#handleOpenCoordinatePicker"
+                        maxWidth="1.7976931348623157E308" styleClass="btn-secondary"/>
+
+                <Label text="Status Fitur Aksesibilitas" styleClass="field-label"/>
+                <VBox fx:id="featureMatrixBox" spacing="6.0"/>
+
+                <CheckBox fx:id="publishCheckbox" text="Publikasikan fasilitas" selected="true"
+                          styleClass="accessible-checkbox"/>
+
+                <Label fx:id="adminFormStatusLabel" styleClass="caption-text" wrapText="true"/>
+
+                <Button text="Simpan titik peta" onAction="#handleSaveFacility"
+                        maxWidth="1.7976931348623157E308" styleClass="btn-primary"/>
+            </VBox>
+        </HBox>
+
+        <!-- Sub-Tab 2: Categories CRUD -->
+        <VBox fx:id="categoriesWorkspace" styleClass="card-surface" spacing="12.0" visible="false" managed="false">
+            <padding><Insets top="20.0" right="22.0" bottom="20.0" left="22.0"/></padding>
+            <Label text="Kelola Kategori Fasilitas" styleClass="heading-md"/>
+            <HBox spacing="10.0">
+                <TextField fx:id="newCategoryNameField" promptText="Nama kategori baru" styleClass="input-field" HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="newCategoryDescField" promptText="Deskripsi singkat" styleClass="input-field" HBox.hgrow="ALWAYS"/>
+                <Button text="Tambah Kategori" onAction="#handleSaveCategory" styleClass="btn-primary"/>
+            </HBox>
+            <TableView fx:id="categoryTable" prefHeight="260.0">
+                <columns>
+                    <TableColumn fx:id="colCatName" text="Nama Kategori" prefWidth="220.0"/>
+                    <TableColumn fx:id="colCatDesc" text="Deskripsi" prefWidth="520.0"/>
+                </columns>
+            </TableView>
+            <Button text="Hapus Kategori Terpilih" onAction="#handleDeleteCategory" styleClass="btn-secondary"/>
+        </VBox>
+
+        <!-- Sub-Tab 3: Accessibility Features CRUD -->
+        <VBox fx:id="featuresWorkspace" styleClass="card-surface" spacing="12.0" visible="false" managed="false">
+            <padding><Insets top="20.0" right="22.0" bottom="20.0" left="22.0"/></padding>
+            <Label text="Kelola Fitur Aksesibilitas" styleClass="heading-md"/>
+            <HBox spacing="10.0">
+                <TextField fx:id="newFeatureCodeField" promptText="Kode (mis: RAMP)" styleClass="input-field" prefWidth="160.0"/>
+                <TextField fx:id="newFeatureNameField" promptText="Nama fitur (mis: Ramp)" styleClass="input-field" HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="newFeatureDescField" promptText="Deskripsi" styleClass="input-field" HBox.hgrow="ALWAYS"/>
+                <Button text="Tambah Fitur" onAction="#handleSaveFeature" styleClass="btn-primary"/>
+            </HBox>
+            <TableView fx:id="featureTable" prefHeight="260.0">
+                <columns>
+                    <TableColumn fx:id="colFeatCode" text="Kode" prefWidth="180.0"/>
+                    <TableColumn fx:id="colFeatName" text="Nama Fitur" prefWidth="220.0"/>
+                    <TableColumn fx:id="colFeatDesc" text="Deskripsi" prefWidth="420.0"/>
+                </columns>
+            </TableView>
+            <Button text="Hapus Fitur Terpilih" onAction="#handleDeleteFeature" styleClass="btn-secondary"/>
+        </VBox>
+    </VBox>
+</ScrollPane>

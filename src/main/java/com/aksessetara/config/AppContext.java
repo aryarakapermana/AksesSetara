@@ -6,9 +6,12 @@ import com.aksessetara.repository.fallback.SimulationAuthRepository;
 import com.aksessetara.repository.fallback.SimulationDataStore;
 import com.aksessetara.repository.fallback.SimulationFacilityRepository;
 import com.aksessetara.repository.fallback.SimulationPresenceRepository;
+import com.aksessetara.repository.fallback.SimulationReportRepository;
 import com.aksessetara.repository.interfaces.AuthRepository;
 import com.aksessetara.repository.interfaces.FacilityRepository;
 import com.aksessetara.repository.interfaces.PresenceRepository;
+import com.aksessetara.repository.interfaces.ReportRepository;
+import com.aksessetara.service.AdminReportService;
 import com.aksessetara.service.AuthService;
 import com.aksessetara.service.FacilityService;
 import com.aksessetara.service.MapService;
@@ -27,11 +30,13 @@ public final class AppContext {
     private final AuthRepository authRepository;
     private final FacilityRepository facilityRepository;
     private final PresenceRepository presenceRepository;
+    private final ReportRepository reportRepository;
     private final OsmApiClient osmApiClient;
     private final AuthService authService;
     private final FacilityService facilityService;
     private final MapService mapService;
     private final PreferenceService preferenceService;
+    private final AdminReportService adminReportService;
     private final ViewNavigator navigator;
 
     private AppContext(ViewNavigator navigator) {
@@ -41,11 +46,13 @@ public final class AppContext {
         this.authRepository = new SimulationAuthRepository();
         this.facilityRepository = new SimulationFacilityRepository(simulationDataStore);
         this.presenceRepository = new SimulationPresenceRepository(simulationDataStore);
+        this.reportRepository = new SimulationReportRepository(simulationDataStore);
         this.osmApiClient = new OsmApiClient();
         this.authService = new AuthService(authRepository, sessionManager);
         this.facilityService = new FacilityService(facilityRepository);
         this.mapService = new MapService(facilityRepository, presenceRepository, osmApiClient);
         this.preferenceService = new PreferenceService(presenceRepository, sessionManager, mapService);
+        this.adminReportService = new AdminReportService(reportRepository, sessionManager);
     }
 
     public static synchronized void initialize(ViewNavigator navigator) {
@@ -81,6 +88,10 @@ public final class AppContext {
 
     public PreferenceService getPreferenceService() {
         return preferenceService;
+    }
+
+    public AdminReportService getAdminReportService() {
+        return adminReportService;
     }
 
     public ViewNavigator getNavigator() {

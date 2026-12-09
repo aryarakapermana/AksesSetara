@@ -10,7 +10,7 @@ Dokumen ini membagi pengerjaan proyek **AksesSetara (Desktop JavaFX 21, OpenStre
 - [x] **Fase 2: Sistem Sekali Login (`01-Register` Auto-Login, `02-Login`, & Persistent Session)**
 - [x] **Fase 3: Main Shell & Peta Interaktif API Maps (`03-Dashboard-Maps` + Drawers + Rute OSRM)**
 - [x] **Fase 4: Katalog Fasilitas, Filter Chip, Detail Fasilitas, & Preferensi Akses (`04`, `05`, `07`)**
-- [ ] **Fase 5: Ruang Admin — Kelola Titik Peta Fasilitas & Laporan Audit Lapangan (`06` + Admin Report)**
+- [x] **Fase 5: Ruang Admin — Kelola Titik Peta Fasilitas & Laporan Audit Lapangan (`06` + Admin Report)**
 - [ ] **Fase 6: Skema SQL 7 Tabel Supabase, RLS, & Koneksi Async `HttpClient` REST API**
 - [ ] **Fase 7: Audit Kualitas (Alibaba OCR, Anti-Slop WCAG) & Finalisasi Dokumentasi**
 
@@ -44,8 +44,8 @@ Dokumen ini membagi pengerjaan proyek **AksesSetara (Desktop JavaFX 21, OpenStre
 - **Checkpoint Uji:** Uji filter chip dan pencarian kata kunci acak untuk memastikan Empty State & Reset Filter berjalan mulus.
 
 ### FASE 5: Ruang Admin — Kelola Titik Peta & Laporan Audit (`06-Admin-Dashboard` + Report)
-- [ ] `admin-facilities.fxml` (`06-Admin-Dashboard`): 4 kartu KPI, tabel fasilitas (cari, urutkan, paginasi), form *Tambah / Edit Titik Peta* (`Latitude`, `Longitude`, modal klik peta *Admin Coordinate Picker*, checkbox Publikasikan).
-- [ ] `admin-reports.fxml`: Menu **`Laporan & Audit`** khusus di sidebar `RUANG ADMIN` untuk membuat & memperbarui status laporan audit lapangan (`SUBMITTED` $\rightarrow$ `IN_REVIEW` $\rightarrow$ `RESOLVED` / `REJECTED`) beserta catatan Admin dan riwayat status.
+- [x] `admin-facilities.fxml` (`06-Admin-Dashboard`): 4 kartu KPI, tabel fasilitas (cari, urutkan, paginasi), form *Tambah / Edit Titik Peta* (`Latitude`, `Longitude`, modal klik peta *Admin Coordinate Picker*, checkbox Publikasikan).
+- [x] `admin-reports.fxml`: Menu **`Laporan & Audit`** khusus di sidebar `RUANG ADMIN` untuk membuat & memperbarui status laporan audit lapangan (`SUBMITTED` $\rightarrow$ `IN_REVIEW` $\rightarrow$ `RESOLVED` / `REJECTED`) beserta catatan Admin dan riwayat status.
 - **Checkpoint Uji:** Login sebagai Admin $\rightarrow$ pilih titik koordinat dari peta $\rightarrow$ simpan fasilitas baru $\rightarrow$ kelola perubahan status laporan audit.
 
 ### FASE 6: Skema SQL 7 Tabel Supabase, RLS, & Integrasi Cloud REST API
