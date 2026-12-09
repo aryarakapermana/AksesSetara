@@ -1,0 +1,120 @@
+package com.aksessetara.service;
+
+import com.aksessetara.api.OsmApiClient;
+import com.aksessetara.config.AppConfig;
+import com.aksessetara.model.Facility;
+import com.aksessetara.model.PresencePoint;
+import com.aksessetara.repository.interfaces.FacilityRepository;
+import com.aksessetara.repository.interfaces.PresenceRepository;
+import com.aksessetara.util.AsyncUiRunner;
+import com.aksessetara.util.DistanceCalculator;
+
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * Coordinates interactive map layers (accessible facilities + disability presence points),
+ * OSRM routing, and city/user reference coordinates.
+ */
+public class MapService {
+
+    public record MapSnapshot(List<Facility> facilities,
+                              List<PresencePoint> presencePoints,
+                              Facility nearestFacility,
+                              double nearestDistanceMeters) {
+    }
+
+    public static final Map<String, double[]> CITY_PRESETS = createCityPresets();
+
+    private final FacilityRepository facilityRepository;
+    private final PresenceRepository presenceRepository;
+    private final OsmApiClient osmApiClient;
+
+    private double userLatitude = AppConfig.DEFAULT_LATITUDE;
+    private double userLongitude = AppConfig.DEFAULT_LONGITUDE;
+    private String selectedCity = AppConfig.DEFAULT_CITY;
+
+    public MapService(FacilityRepository facilityRepository,
+                      PresenceRepository presenceRepository,
+                      OsmApiClient osmApiClient) {
+        this.facilityRepository = facilityRepository;
+        this.presenceRepository = presenceRepository;
+        this.osmApiClient = osmApiClient;
+    }
+
+    private static Map<String, double[]> createCityPresets() {
+        Map<String, double[]> presets = new LinkedHashMap<>();
+        presets.put("Jakarta Pusat", new double[]{AppConfig.DEFAULT_LATITUDE, AppConfig.DEFAULT_LONGITUDE});
+        presets.put("Jakarta Selatan", new double[]{-6.2615, 106.8106});
+        presets.put("Bandung", new double[]{-6.9175, 107.6191});
+        presets.put("Surabaya", new double[]{-7.2575, 107.6191});
+        return presets;
+    }
+
+    public synchronized double getUserLatitude() {
+        return userLatitude;
+    }
+
+    public synchronized double getUserLongitude() {
+        return userLongitude;
+    }
+
+    public synchronized String getSelectedCity() {
+        return selectedCity;
+    }
+
+    public synchronized void setUserLocation(double latitude, double longitude) {
+        this.userLatitude = latitude;
+        this.userLongitude = longitude;
+    }
+
+    public synchronized void selectCityPreset(String city) {
+        if (city != null && CITY_PRESETS.containsKey(city)) {
+            this.selectedCity = city;
+            double[] coords = CITY_PRESETS.get(city);
+            this.userLatitude = coords[0];
+            this.userLongitude = coords[1];
+        }
+    }
+
+    public CompletableFuture<MapSnapshot> loadMapSnapshotAsync(String searchQuery) {
+        double originLat = getUserLatitude();
+        double originLng = getUserLongitude();
+
+        return AsyncUiRunner.supplyAsync(() -> {
+            List<Facility> facilities = facilityRepository.findAll(false);
+            if (searchQuery != null && !searchQuery.isBlank()) {
+                String q = searchQuery.trim().toLowerCase(java.util.Locale.ROOT);
+                facilities = facilities.stream()
+                        .filter(f -> (f.getFacilityName() != null && f.getFacilityName().toLowerCase().contains(q))
+                                || (f.getAddress() != null && f.getAddress().toLowerCase().contains(q)))
+                        .toList();
+            }
+
+            List<PresencePoint> presences = presenceRepository.findPublicPresencePoints();
+            Facility nearest = facilities.stream()
+                    .min(Comparator.comparingDouble(f -> DistanceCalculator.distanceMeters(
+                            originLat, originLng, f.getLatitude(), f.getLongitude())))
+                    .orElse(null);
+            double nearestDist = nearest != null
+                    ? DistanceCalculator.distanceMeters(originLat, originLng, nearest.getLatitude(), nearest.getLongitude())
+                    : 0.0;
+            return new MapSnapshot(facilities, presences, nearest, nearestDist);
+        });
+    }
+
+    public CompletableFuture<OsmApiClient.RouteResult> computeRouteAsync(double targetLat, double targetLng) {
+        double originLat = getUserLatitude();
+        double originLng = getUserLongitude();
+        return AsyncUiRunner.supplyAsync(() ->
+                osmApiClient.fetchWalkingRoute(originLat, originLng, targetLat, targetLng));
+    }
+
+    public CompletableFuture<Optional<OsmApiClient.GeocodeResult>> geocodeAsync(String query) {
+        return AsyncUiRunner.supplyAsync(() -> osmApiClient.searchLocation(query));
+    }
+}

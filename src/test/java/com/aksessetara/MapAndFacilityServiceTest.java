@@ -1,0 +1,57 @@
+package com.aksessetara;
+
+import com.aksessetara.api.OsmApiClient;
+import com.aksessetara.config.AppConfig;
+import com.aksessetara.model.Facility;
+import com.aksessetara.repository.fallback.SimulationDataStore;
+import com.aksessetara.repository.fallback.SimulationFacilityRepository;
+import com.aksessetara.repository.fallback.SimulationPresenceRepository;
+import com.aksessetara.service.FacilityService;
+import com.aksessetara.service.MapService;
+import com.aksessetara.util.DistanceCalculator;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class MapAndFacilityServiceTest {
+
+    @Test
+    void haversineDistanceMatchesBundaranHiReference() {
+        double meters = DistanceCalculator.distanceMeters(
+                AppConfig.DEFAULT_LATITUDE, AppConfig.DEFAULT_LONGITUDE, -6.1918, 106.8231);
+        assertTrue(meters > 300 && meters < 650, "Expected ~490m, got " + meters);
+        assertEquals("450 m", DistanceCalculator.formatDistance(450));
+        assertTrue(DistanceCalculator.formatDistance(1250).contains("km"));
+    }
+
+    @Test
+    void facilityServiceFiltersByCategoryFeatureAndQuery() {
+        SimulationDataStore store = new SimulationDataStore();
+        FacilityService service = new FacilityService(new SimulationFacilityRepository(store));
+        List<Facility> published = service.getPublishedFacilitiesAsync().join();
+        assertEquals(5, published.size());
+
+        List<Facility> withLift = service.filterAndSortByDistance(
+                published, "", "Transportasi", "Jakarta Pusat", Set.of("LIFT"),
+                AppConfig.DEFAULT_LATITUDE, AppConfig.DEFAULT_LONGITUDE);
+        assertEquals(1, withLift.size());
+        assertEquals("Stasiun MRT Bundaran HI", withLift.get(0).getFacilityName());
+    }
+
+    @Test
+    void mapServiceLoadsSnapshotAndPresencePoints() {
+        SimulationDataStore store = new SimulationDataStore();
+        MapService mapService = new MapService(
+                new SimulationFacilityRepository(store),
+                new SimulationPresenceRepository(store),
+                new OsmApiClient());
+        MapService.MapSnapshot snapshot = mapService.loadMapSnapshotAsync(null).join();
+        assertEquals(5, snapshot.facilities().size());
+        assertEquals(3, snapshot.presencePoints().size());
+        assertNotNull(snapshot.nearestFacility());
+        assertEquals("Stasiun MRT Bundaran HI", snapshot.nearestFacility().getFacilityName());
+    }
+}

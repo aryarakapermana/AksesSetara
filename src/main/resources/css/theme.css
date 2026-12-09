@@ -355,3 +355,85 @@
     -fx-border-color: #6061B6;
     -fx-border-width: 0 0 2px 0;
 }
+
+/* Map Layer Toggles, Quick Panel & Slide-Over Drawers */
+.chip-toggle {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #00105B;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 20px;
+    -fx-border-color: rgba(0, 16, 91, 0.16);
+    -fx-border-width: 1px;
+    -fx-border-radius: 20px;
+    -fx-padding: 8px 16px;
+    -fx-cursor: hand;
+}
+
+.chip-toggle:hover {
+    -fx-border-color: #6061B6;
+    -fx-background-color: #FCF9EC;
+}
+
+.chip-toggle:selected {
+    -fx-background-color: #6061B6;
+    -fx-text-fill: #FFFFFF;
+    -fx-border-color: #6061B6;
+}
+
+.map-frame {
+    -fx-background-color: #F4F0E0;
+    -fx-background-radius: 12px;
+    -fx-border-color: rgba(0, 16, 91, 0.14);
+    -fx-border-width: 1px;
+    -fx-border-radius: 12px;
+}
+
+.map-control-btn {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #00105B;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-min-width: 40px;
+    -fx-min-height: 40px;
+    -fx-background-radius: 8px;
+    -fx-border-color: rgba(0, 16, 91, 0.14);
+    -fx-border-radius: 8px;
+    -fx-cursor: hand;
+}
+
+.map-control-btn:hover {
+    -fx-background-color: #FCF9EC;
+    -fx-border-color: #6061B6;
+}
+
+.metric-box {
+    -fx-background-color: #FCF9EC;
+    -fx-background-radius: 10px;
+    -fx-padding: 10px 14px;
+}
+
+.metric-number {
+    -fx-text-fill: #00105B;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+
+.badge-assistance {
+    -fx-background-color: #E8E3F6;
+    -fx-text-fill: #00105B;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8px;
+    -fx-padding: 8px 12px;
+}
+
+.drawer-surface {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 12px;
+    -fx-border-color: rgba(0, 16, 91, 0.18);
+    -fx-border-width: 1px;
+    -fx-border-radius: 12px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 16, 91, 0.14), 18, 0, -4, 4);
+}
+

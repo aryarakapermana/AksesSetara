@@ -1,28 +1,48 @@
 package com.aksessetara.config;
 
+import com.aksessetara.api.OsmApiClient;
 import com.aksessetara.navigation.ViewNavigator;
 import com.aksessetara.repository.fallback.SimulationAuthRepository;
+import com.aksessetara.repository.fallback.SimulationDataStore;
+import com.aksessetara.repository.fallback.SimulationFacilityRepository;
+import com.aksessetara.repository.fallback.SimulationPresenceRepository;
 import com.aksessetara.repository.interfaces.AuthRepository;
+import com.aksessetara.repository.interfaces.FacilityRepository;
+import com.aksessetara.repository.interfaces.PresenceRepository;
 import com.aksessetara.service.AuthService;
+import com.aksessetara.service.FacilityService;
+import com.aksessetara.service.MapService;
 import com.aksessetara.service.SessionManager;
 
 /**
- * Simple dependency container wiring services and navigation across JavaFX controllers.
+ * Central dependency container wiring services, repositories, and navigation across JavaFX controllers.
  */
 public final class AppContext {
 
     private static AppContext instance;
 
     private final SessionManager sessionManager;
+    private final SimulationDataStore simulationDataStore;
     private final AuthRepository authRepository;
+    private final FacilityRepository facilityRepository;
+    private final PresenceRepository presenceRepository;
+    private final OsmApiClient osmApiClient;
     private final AuthService authService;
+    private final FacilityService facilityService;
+    private final MapService mapService;
     private final ViewNavigator navigator;
 
     private AppContext(ViewNavigator navigator) {
         this.navigator = navigator;
         this.sessionManager = new SessionManager();
+        this.simulationDataStore = new SimulationDataStore();
         this.authRepository = new SimulationAuthRepository();
+        this.facilityRepository = new SimulationFacilityRepository(simulationDataStore);
+        this.presenceRepository = new SimulationPresenceRepository(simulationDataStore);
+        this.osmApiClient = new OsmApiClient();
         this.authService = new AuthService(authRepository, sessionManager);
+        this.facilityService = new FacilityService(facilityRepository);
+        this.mapService = new MapService(facilityRepository, presenceRepository, osmApiClient);
     }
 
     public static synchronized void initialize(ViewNavigator navigator) {
@@ -40,8 +60,20 @@ public final class AppContext {
         return sessionManager;
     }
 
+    public SimulationDataStore getSimulationDataStore() {
+        return simulationDataStore;
+    }
+
     public AuthService getAuthService() {
         return authService;
+    }
+
+    public FacilityService getFacilityService() {
+        return facilityService;
+    }
+
+    public MapService getMapService() {
+        return mapService;
     }
 
     public ViewNavigator getNavigator() {

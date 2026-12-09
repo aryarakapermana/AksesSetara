@@ -18,7 +18,7 @@ public class ViewNavigator {
 
     public static final String VIEW_REGISTER = "/fxml/register.fxml";
     public static final String VIEW_LOGIN = "/fxml/login.fxml";
-    public static final String VIEW_SESSION_HOME = "/fxml/session-home.fxml";
+    public static final String VIEW_MAIN_SHELL = "/fxml/main-shell.fxml";
     private static final String THEME_CSS = "/css/theme.css";
 
     private final Stage stage;
@@ -37,7 +37,7 @@ public class ViewNavigator {
     }
 
     public void showDashboard() {
-        navigateTo(VIEW_SESSION_HOME);
+        navigateTo(VIEW_MAIN_SHELL);
     }
 
     private void navigateTo(String fxmlPath) {

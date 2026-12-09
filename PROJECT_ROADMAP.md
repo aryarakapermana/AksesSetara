@@ -8,7 +8,7 @@ Dokumen ini membagi pengerjaan proyek **AksesSetara (Desktop JavaFX 21, OpenStre
 
 - [x] **Fase 1: Setup Proyek Maven JavaFX 21, Design Tokens (`theme.css`), & Model OOP**
 - [x] **Fase 2: Sistem Sekali Login (`01-Register` Auto-Login, `02-Login`, & Persistent Session)**
-- [ ] **Fase 3: Main Shell & Peta Interaktif API Maps (`03-Dashboard-Maps` + Drawers + Rute OSRM)**
+- [x] **Fase 3: Main Shell & Peta Interaktif API Maps (`03-Dashboard-Maps` + Drawers + Rute OSRM)**
 - [ ] **Fase 4: Katalog Fasilitas, Filter Chip, Detail Fasilitas, & Preferensi Akses (`04`, `05`, `07`)**
 - [ ] **Fase 5: Ruang Admin — Kelola Titik Peta Fasilitas & Laporan Audit Lapangan (`06` + Admin Report)**
 - [ ] **Fase 6: Skema SQL 7 Tabel Supabase, RLS, & Koneksi Async `HttpClient` REST API**
@@ -32,9 +32,9 @@ Dokumen ini membagi pengerjaan proyek **AksesSetara (Desktop JavaFX 21, OpenStre
 - **Checkpoint Uji:** Daftar akun baru $\rightarrow$ langsung masuk Dashboard. Tutup aplikasi lalu jalankan lagi $\rightarrow$ otomatis masuk Dashboard tanpa diminta login ulang!
 
 ### FASE 3: Main Shell & Peta Interaktif API Maps (`03-Dashboard-Maps`)
-- [ ] `main-shell.fxml`: Header `80px` (`Logo`, Global Search, pill `"✓ Sesi Aktif · Tidak perlu login ulang"`, Profil, tombol `Keluar`) + Sidebar Navy `220px` (`RUANG BERSAMA` tanpa menu Report di User).
-- [ ] `dashboard-maps.fxml` + `leaflet-map.html`: Integrasi **OpenStreetMap + Leaflet.js + OSRM Routing** di `WebView` + fallback skematik offline.
-- [ ] Layer toggle *Fasilitas Aksesibel* & *Keberadaan Disabilitas*, radar pin berdenyut, Quick Panel `AREA SEKITAR`, serta slide-over **`Drawer-Facility`** dan **`Drawer-Presence`** (`♿ NEEDS ASSISTANCE` + tombol *"Lihat Rute Arah"*).
+- [x] `main-shell.fxml`: Header `80px` (`Logo`, Global Search, pill `"✓ Sesi Aktif · Tidak perlu login ulang"`, Profil, tombol `Keluar`) + Sidebar Navy `220px` (`RUANG BERSAMA` tanpa menu Report di User).
+- [x] `dashboard-maps.fxml` + `leaflet-map.html`: Integrasi **OpenStreetMap + Leaflet.js + OSRM Routing** di `WebView` + fallback skematik offline.
+- [x] Layer toggle *Fasilitas Aksesibel* & *Keberadaan Disabilitas*, radar pin berdenyut, Quick Panel `AREA SEKITAR`, serta slide-over **`Drawer-Facility`** dan **`Drawer-Presence`** (`♿ NEEDS ASSISTANCE` + tombol *"Lihat Rute Arah"*).
 - **Checkpoint Uji:** Klik pin fasilitas & radar disabilitas di peta $\rightarrow$ drawer geser keluar dari kanan dengan halus; klik *"Lihat Rute Arah"* $\rightarrow$ garis rute muncul di peta.
 
 ### FASE 4: Katalog, Detail Fasilitas, & Preferensi Akses (`04`, `05`, `07`)
