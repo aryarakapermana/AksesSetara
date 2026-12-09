@@ -9,7 +9,7 @@ Dokumen ini membagi pengerjaan proyek **AksesSetara (Desktop JavaFX 21, OpenStre
 - [x] **Fase 1: Setup Proyek Maven JavaFX 21, Design Tokens (`theme.css`), & Model OOP**
 - [x] **Fase 2: Sistem Sekali Login (`01-Register` Auto-Login, `02-Login`, & Persistent Session)**
 - [x] **Fase 3: Main Shell & Peta Interaktif API Maps (`03-Dashboard-Maps` + Drawers + Rute OSRM)**
-- [ ] **Fase 4: Katalog Fasilitas, Filter Chip, Detail Fasilitas, & Preferensi Akses (`04`, `05`, `07`)**
+- [x] **Fase 4: Katalog Fasilitas, Filter Chip, Detail Fasilitas, & Preferensi Akses (`04`, `05`, `07`)**
 - [ ] **Fase 5: Ruang Admin — Kelola Titik Peta Fasilitas & Laporan Audit Lapangan (`06` + Admin Report)**
 - [ ] **Fase 6: Skema SQL 7 Tabel Supabase, RLS, & Koneksi Async `HttpClient` REST API**
 - [ ] **Fase 7: Audit Kualitas (Alibaba OCR, Anti-Slop WCAG) & Finalisasi Dokumentasi**
@@ -38,9 +38,9 @@ Dokumen ini membagi pengerjaan proyek **AksesSetara (Desktop JavaFX 21, OpenStre
 - **Checkpoint Uji:** Klik pin fasilitas & radar disabilitas di peta $\rightarrow$ drawer geser keluar dari kanan dengan halus; klik *"Lihat Rute Arah"* $\rightarrow$ garis rute muncul di peta.
 
 ### FASE 4: Katalog, Detail Fasilitas, & Preferensi Akses (`04`, `05`, `07`)
-- [ ] `facility-catalog.fxml` (`04-Facility-Catalog`): Pencarian, dropdown Kategori & Kota, 4 chip filter (`Ramp`, `Lift`, `Toilet Aksesibel`, `Guiding Block`), grid 3 kolom kartu fasilitas, state `Empty` (`Reset semua filter`), dan state `Loading Skeleton`.
-- [ ] `facility-detail.fxml` (`05-Facility-Detail`): Alamat & kontak, tabel checklist fitur aksesibilitas (`✓ AVAILABLE`, `? UNKNOWN`, `× UNAVAILABLE`), mini-map koordinat, tombol *"Buka di Peta & Navigasi"* (tanpa tombol Report).
-- [ ] `accessibility-preferences.fxml` (`07-Accessibility-Preferences`): Toggle preferensi kebutuhan akses & persetujuan sukarela berbagi titik keberadaan di peta.
+- [x] `facility-catalog.fxml` (`04-Facility-Catalog`): Pencarian, dropdown Kategori & Kota, 4 chip filter (`Ramp`, `Lift`, `Toilet Aksesibel`, `Guiding Block`), grid 3 kolom kartu fasilitas, state `Empty` (`Reset semua filter`), dan state `Loading Skeleton`.
+- [x] `facility-detail.fxml` (`05-Facility-Detail`): Alamat & kontak, tabel checklist fitur aksesibilitas (`✓ AVAILABLE`, `? UNKNOWN`, `× UNAVAILABLE`), mini-map koordinat, tombol *"Buka di Peta & Navigasi"* (tanpa tombol Report).
+- [x] `accessibility-preferences.fxml` (`07-Accessibility-Preferences`): Toggle preferensi kebutuhan akses & persetujuan sukarela berbagi titik keberadaan di peta.
 - **Checkpoint Uji:** Uji filter chip dan pencarian kata kunci acak untuk memastikan Empty State & Reset Filter berjalan mulus.
 
 ### FASE 5: Ruang Admin — Kelola Titik Peta & Laporan Audit (`06-Admin-Dashboard` + Report)

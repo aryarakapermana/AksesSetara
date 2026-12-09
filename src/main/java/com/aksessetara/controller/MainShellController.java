@@ -98,14 +98,12 @@ public class MainShellController {
 
     @FXML
     public void handleOpenCatalog() {
-        showPendingModuleNotice(navCatalogButton, "Katalog Fasilitas",
-                "Katalog kartu fasilitas, filter chip aksesibilitas, dan detail checklist akan hadir di Fase 4.");
+        loadWorkspaceView("/fxml/facility-catalog.fxml", navCatalogButton);
     }
 
     @FXML
     public void handleOpenPreferences() {
-        showPendingModuleNotice(navPrefsButton, "Preferensi Akses",
-                "Pengaturan kebutuhan akses dan izin berbagi titik keberadaan akan hadir di Fase 4.");
+        loadWorkspaceView("/fxml/accessibility-preferences.fxml", navPrefsButton);
     }
 
     @FXML
@@ -124,9 +122,9 @@ public class MainShellController {
         if (facility == null) {
             return;
         }
-        DashboardMapsController mapsController = loadWorkspaceView("/fxml/dashboard-maps.fxml", navMapsButton);
-        if (mapsController != null) {
-            mapsController.focusFacility(facility);
+        FacilityDetailController detailController = loadWorkspaceView("/fxml/facility-detail.fxml", navCatalogButton);
+        if (detailController != null) {
+            detailController.setFacility(facility);
         }
     }
 
@@ -176,6 +174,10 @@ public class MainShellController {
     private void injectShellReference(Object controller) {
         if (controller instanceof DashboardMapsController mapsController) {
             mapsController.setMainShellController(this);
+        } else if (controller instanceof FacilityCatalogController catalogController) {
+            catalogController.setMainShellController(this);
+        } else if (controller instanceof FacilityDetailController detailController) {
+            detailController.setMainShellController(this);
         }
     }
 

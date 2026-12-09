@@ -12,6 +12,7 @@ import com.aksessetara.repository.interfaces.PresenceRepository;
 import com.aksessetara.service.AuthService;
 import com.aksessetara.service.FacilityService;
 import com.aksessetara.service.MapService;
+import com.aksessetara.service.PreferenceService;
 import com.aksessetara.service.SessionManager;
 
 /**
@@ -30,6 +31,7 @@ public final class AppContext {
     private final AuthService authService;
     private final FacilityService facilityService;
     private final MapService mapService;
+    private final PreferenceService preferenceService;
     private final ViewNavigator navigator;
 
     private AppContext(ViewNavigator navigator) {
@@ -43,6 +45,7 @@ public final class AppContext {
         this.authService = new AuthService(authRepository, sessionManager);
         this.facilityService = new FacilityService(facilityRepository);
         this.mapService = new MapService(facilityRepository, presenceRepository, osmApiClient);
+        this.preferenceService = new PreferenceService(presenceRepository, sessionManager, mapService);
     }
 
     public static synchronized void initialize(ViewNavigator navigator) {
@@ -74,6 +77,10 @@ public final class AppContext {
 
     public MapService getMapService() {
         return mapService;
+    }
+
+    public PreferenceService getPreferenceService() {
+        return preferenceService;
     }
 
     public ViewNavigator getNavigator() {

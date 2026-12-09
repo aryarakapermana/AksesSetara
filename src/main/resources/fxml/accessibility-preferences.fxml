@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.aksessetara.controller.PreferencesController"
+      styleClass="page-cream"
+      spacing="18.0">
+    <padding>
+        <Insets top="24.0" right="28.0" bottom="24.0" left="28.0"/>
+    </padding>
+
+    <VBox spacing="4.0">
+        <Label text="Akses yang mengikuti kebutuhan Anda." styleClass="heading-xl"/>
+        <Label text="Preferensi tersimpan untuk sesi Anda. Anda selalu memegang kendali." styleClass="body-text"/>
+    </VBox>
+
+    <VBox styleClass="card-surface" maxWidth="720.0" spacing="16.0">
+        <padding>
+            <Insets top="24.0" right="28.0" bottom="24.0" left="28.0"/>
+        </padding>
+
+        <Label text="Preferensi aksesibilitas" styleClass="heading-md"/>
+
+        <fx:define>
+            <ToggleGroup fx:id="preferenceGroup"/>
+        </fx:define>
+
+        <VBox spacing="10.0">
+            <RadioButton fx:id="wheelchairRadio" text="Pengguna kursi roda" toggleGroup="$preferenceGroup"
+                         styleClass="accessible-checkbox"/>
+            <RadioButton fx:id="lowVisionRadio" text="Low vision / penglihatan rendah" toggleGroup="$preferenceGroup"
+                         styleClass="accessible-checkbox"/>
+            <RadioButton fx:id="hearingRadio" text="Tuli / sulit mendengar" toggleGroup="$preferenceGroup"
+                         styleClass="accessible-checkbox"/>
+            <RadioButton fx:id="companionRadio" text="Pendamping / keluarga" toggleGroup="$preferenceGroup"
+                         styleClass="accessible-checkbox"/>
+        </VBox>
+
+        <VBox styleClass="card-cream-subtle" spacing="10.0">
+            <padding>
+                <Insets top="14.0" right="16.0" bottom="14.0" left="16.0"/>
+            </padding>
+            <Label text="Berbagi Titik Keberadaan di Peta" styleClass="heading-md"/>
+            <CheckBox fx:id="sharePresenceCheck"
+                      text="Tampilkan titik keberadaan saya di Peta Aksesibilitas (anonim)"
+                      styleClass="accessible-checkbox"/>
+            <CheckBox fx:id="needsAssistanceCheck"
+                      text="Tandai status sebagai Membutuhkan Pendamping (NEEDS ASSISTANCE)"
+                      styleClass="accessible-checkbox"/>
+            <Label text="Titik keberadaan hanya ditampilkan dengan persetujuan Anda. Nama dan email pribadi tidak pernah ditampilkan ke pengguna lain."
+                   styleClass="caption-text" wrapText="true"/>
+        </VBox>
+
+        <HBox fx:id="confirmationBanner" styleClass="badge-available" alignment="CENTER_LEFT"
+              visible="false" managed="false">
+            <Label fx:id="confirmationLabel" text="✓  Preferensi tersimpan untuk sesi Anda." styleClass="body-text"/>
+        </HBox>
+
+        <Button fx:id="saveButton" text="Simpan preferensi" onAction="#handleSavePreferences"
+                maxWidth="280.0" styleClass="btn-primary"/>
+    </VBox>
+</VBox>
