@@ -73,7 +73,3 @@ Pastikan sudah terpasang **JDK 21** dan **Apache Maven 3.9+**.
    mvn javafx:run
    ```
 3. *(Opsional)* **Hubungkan ke Supabase Cloud:** Salin `.env.example` menjadi `.env`, isi `SUPABASE_URL` dan `SUPABASE_ANON_KEY`, lalu jalankan SQL di folder `database/` (`schema.sql` $\rightarrow$ `rls-policies.sql` $\rightarrow$ `seed.sql`). Tanpa `.env`, aplikasi tetap berjalan mulus dalam **Mode Simulasi**.
-
-### Akun Demo Bawaan (Mode Simulasi)
-- **Member:** `nadia@email.com` / `aksessetara123` *(atau daftar akun baru untuk langsung masuk)*
-- **Admin:** `admin@aksessetara.id` / `admin123`
