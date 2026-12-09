@@ -195,9 +195,14 @@ public class FacilityCatalogController {
 
     private VBox buildFacilityCard(Facility facility) {
         VBox card = new VBox(10.0);
-        card.getStyleClass().add("card-surface");
-        card.setPrefWidth(316.0);
+        card.getStyleClass().addAll("card-surface", "card-interactive");
+        card.setPrefWidth(308.0);
         card.setPadding(new Insets(18.0));
+        card.setOnMouseClicked(e -> {
+            if (mainShellController != null) {
+                mainShellController.openFacilityDetail(facility);
+            }
+        });
 
         double dist = DistanceCalculator.distanceMeters(
                 mapService.getUserLatitude(), mapService.getUserLongitude(),
@@ -241,6 +246,7 @@ public class FacilityCatalogController {
 
         Button detailBtn = new Button("Lihat detail  →");
         detailBtn.getStyleClass().add("link-action");
+        detailBtn.setOnMouseClicked(javafx.scene.input.MouseEvent::consume);
         detailBtn.setOnAction(e -> {
             if (mainShellController != null) {
                 mainShellController.openFacilityDetail(facility);

@@ -24,7 +24,7 @@
                 <Insets top="14.0" right="28.0" bottom="14.0" left="28.0"/>
             </padding>
 
-            <HBox alignment="CENTER_LEFT" spacing="10.0" prefWidth="200.0">
+            <HBox alignment="CENTER_LEFT" spacing="10.0" minWidth="180.0">
                 <ImageView fitHeight="40.0" fitWidth="34.0" preserveRatio="true" pickOnBounds="true">
                     <image>
                         <Image url="@../images/logo-mark.png"/>
@@ -36,7 +36,8 @@
             <TextField fx:id="globalSearchField"
                        promptText="⌕  Cari fasilitas atau lokasi…"
                        onAction="#handleGlobalSearch"
-                       prefWidth="310.0" styleClass="input-field"/>
+                       minWidth="200.0" prefWidth="310.0" maxWidth="380.0"
+                       HBox.hgrow="SOMETIMES" styleClass="input-field"/>
 
             <Label fx:id="sessionBadgeLabel"
                    text="✓  Sesi Aktif · Tidak perlu login ulang"
@@ -51,9 +52,9 @@
     </top>
 
     <left>
-        <VBox styleClass="sidebar-navy" minWidth="220.0" prefWidth="220.0" maxWidth="220.0" spacing="10.0">
+        <VBox styleClass="sidebar-navy" minWidth="236.0" prefWidth="236.0" maxWidth="236.0" spacing="10.0">
             <padding>
-                <Insets top="28.0" right="16.0" bottom="24.0" left="16.0"/>
+                <Insets top="28.0" right="18.0" bottom="24.0" left="22.0"/>
             </padding>
 
             <Label fx:id="sidebarSectionLabel" text="RUANG BERSAMA" styleClass="sidebar-section-label"/>

@@ -9,7 +9,7 @@
 <?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
@@ -21,65 +21,109 @@
       styleClass="page-cream"
       spacing="14.0">
     <padding>
-        <Insets top="24.0" right="28.0" bottom="18.0" left="28.0"/>
+        <Insets top="22.0" right="26.0" bottom="16.0" left="26.0"/>
     </padding>
 
     <!-- Heading + City Selector -->
     <HBox alignment="CENTER_LEFT" spacing="16.0">
         <VBox spacing="3.0" HBox.hgrow="ALWAYS">
             <Label text="Ruang yang ramah, di sekitar Anda." styleClass="heading-xl"/>
-            <Label text="Jelajahi akses fasilitas dan keberadaan disabilitas dalam satu peta." styleClass="body-text"/>
+            <Label text="Jelajahi akses fasilitas, geser titik posisi Anda, dan lihat keberadaan disabilitas dalam satu peta."
+                   styleClass="body-text" wrapText="true"/>
         </VBox>
-        <ComboBox fx:id="cityCombo" prefWidth="220.0" styleClass="input-combo" onAction="#handleCityChanged"/>
+        <ComboBox fx:id="cityCombo" prefWidth="210.0" styleClass="input-combo" onAction="#handleCityChanged"/>
     </HBox>
 
-    <!-- Map Layer Toggles -->
+    <!-- Map Layer & Mode Toggles -->
     <FlowPane hgap="10.0" vgap="8.0" alignment="CENTER_LEFT">
         <ToggleButton fx:id="toggleFacilitiesBtn" text="✓  Fasilitas Aksesibel"
                       selected="true" onAction="#handleLayerToggle" styleClass="chip-toggle"/>
         <ToggleButton fx:id="togglePresenceBtn" text="✓  Keberadaan Disabilitas"
                       selected="true" onAction="#handleLayerToggle" styleClass="chip-toggle"/>
-        <Button fx:id="moveLocationBtn" text="◎  Geser Lokasi Anda"
-                onAction="#handleToggleMoveLocation" styleClass="btn-secondary"/>
+        <ToggleButton fx:id="moveLocationBtn" text="◎  Geser Lokasi Anda"
+                      onAction="#handleToggleMoveLocation" styleClass="chip-toggle"/>
         <Button fx:id="switchMapModeBtn" text="Mode Skematik"
                 onAction="#handleToggleMapMode" styleClass="btn-secondary"/>
         <Label fx:id="mapStatusLabel" text="Memuat peta OpenStreetMap…" styleClass="caption-text"/>
     </FlowPane>
 
     <!-- Map Canvas + Right Panel / Slide-Over Drawers -->
-    <StackPane VBox.vgrow="ALWAYS">
-        <HBox spacing="20.0">
-            <!-- Interactive Map Area -->
-            <StackPane fx:id="mapContainer" styleClass="map-frame" HBox.hgrow="ALWAYS" minWidth="320.0" minHeight="420.0">
-                <WebView fx:id="mapWebView"/>
-                <Canvas fx:id="schematicCanvas" visible="false" managed="false"/>
+    <HBox spacing="18.0" VBox.vgrow="ALWAYS">
+        <!-- Interactive Map Area -->
+        <StackPane fx:id="mapContainer" styleClass="map-frame" HBox.hgrow="ALWAYS" minWidth="320.0" minHeight="380.0">
+            <WebView fx:id="mapWebView"/>
 
-                <!-- Floating Map Controls -->
-                <VBox spacing="6.0" maxWidth="-Infinity" maxHeight="-Infinity"
-                      StackPane.alignment="BOTTOM_RIGHT">
-                    <StackPane.margin>
-                        <Insets right="14.0" bottom="14.0"/>
-                    </StackPane.margin>
-                    <Button text="+" onAction="#handleZoomIn" styleClass="map-control-btn"/>
-                    <Button text="−" onAction="#handleZoomOut" styleClass="map-control-btn"/>
-                    <Button text="◎" onAction="#handleRecenter" styleClass="map-control-btn"/>
-                </VBox>
-            </StackPane>
+            <!-- Resizable Host Pane ensures Canvas scales both up and down cleanly -->
+            <Pane fx:id="schematicHostPane" minWidth="0.0" minHeight="0.0" visible="false" managed="false">
+                <Canvas fx:id="schematicCanvas"/>
+            </Pane>
 
-            <!-- Quick Panel + Slide-Over Drawers Container -->
-            <StackPane prefWidth="330.0" minWidth="310.0" maxWidth="350.0">
-                <!-- Default Quick Panel -->
+            <!-- Floating Banner when Move Location Mode is active -->
+            <HBox fx:id="moveLocationBanner" styleClass="map-floating-banner"
+                  alignment="CENTER" spacing="12.0"
+                  maxWidth="-Infinity" maxHeight="-Infinity"
+                  StackPane.alignment="TOP_CENTER"
+                  visible="false" managed="false">
+                <StackPane.margin>
+                    <Insets top="14.0" left="14.0" right="14.0"/>
+                </StackPane.margin>
+                <Label text="◎  Klik titik tujuan di peta (atau seret pin Lokasi Anda)"
+                       styleClass="map-floating-banner-text"/>
+                <Button text="Batal" onAction="#handleCancelMoveLocation" styleClass="map-banner-cancel"/>
+            </HBox>
+
+            <!-- Interactive Map Hint Pill -->
+            <Label fx:id="mapHintPill"
+                   text="Seret pin ◎ di peta untuk menggeser Lokasi Anda"
+                   styleClass="map-hint-pill"
+                   mouseTransparent="true"
+                   StackPane.alignment="BOTTOM_LEFT">
+                <StackPane.margin>
+                    <Insets left="14.0" bottom="12.0"/>
+                </StackPane.margin>
+            </Label>
+
+            <!-- Floating Zoom & Recenter Controls -->
+            <VBox spacing="6.0" maxWidth="-Infinity" maxHeight="-Infinity"
+                  StackPane.alignment="BOTTOM_RIGHT">
+                <StackPane.margin>
+                    <Insets right="14.0" bottom="14.0"/>
+                </StackPane.margin>
+                <Button text="+" onAction="#handleZoomIn" styleClass="map-control-btn"/>
+                <Button text="−" onAction="#handleZoomOut" styleClass="map-control-btn"/>
+                <Button text="◎" onAction="#handleRecenter" styleClass="map-control-btn"/>
+            </VBox>
+        </StackPane>
+
+        <!-- Quick Panel + Slide-Over Drawers Container -->
+        <StackPane prefWidth="336.0" minWidth="300.0" maxWidth="356.0">
+            <!-- Default Quick Panel -->
+            <ScrollPane fitToWidth="true"
+                        style="-fx-background-color: transparent; -fx-background: transparent;">
                 <VBox fx:id="quickPanel" styleClass="card-surface" spacing="12.0">
                     <padding>
-                        <Insets top="20.0" right="20.0" bottom="20.0" left="20.0"/>
+                        <Insets top="18.0" right="18.0" bottom="18.0" left="18.0"/>
                     </padding>
 
                     <Label text="✓  AREA SEKITAR" styleClass="badge-available"/>
                     <Label text="Akses lebih dekat." styleClass="heading-xl"/>
-                    <Label text="Mulai dari fasilitas terdekat atau pilih titik pada peta."
+                    <Label text="Pilih pin di peta atau geser Lokasi Anda untuk simulasi jarak terdekat."
                            styleClass="body-text" wrapText="true"/>
 
-                    <HBox spacing="12.0">
+                    <!-- Live User Location Card -->
+                    <VBox spacing="3.0" styleClass="card-cream-subtle">
+                        <padding>
+                            <Insets top="10.0" right="12.0" bottom="10.0" left="12.0"/>
+                        </padding>
+                        <HBox alignment="CENTER_LEFT" spacing="6.0">
+                            <Label text="◎  LOKASI ANDA" styleClass="field-label"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Button text="Geser posisi" onAction="#handleActivateMoveLocation" styleClass="link-action"/>
+                        </HBox>
+                        <Label fx:id="userCoordsLabel" text="-6.1950, 106.8230 · Jakarta Pusat" styleClass="caption-text"/>
+                    </VBox>
+
+                    <HBox spacing="10.0">
                         <VBox styleClass="metric-box" HBox.hgrow="ALWAYS" spacing="2.0">
                             <Label fx:id="facilityCountLabel" text="0" styleClass="metric-number"/>
                             <Label text="fasilitas" styleClass="caption-text"/>
@@ -91,7 +135,7 @@
                     </HBox>
 
                     <Label text="REKOMENDASI TERDEKAT" styleClass="field-label"/>
-                    <VBox spacing="4.0" styleClass="card-cream-subtle">
+                    <VBox spacing="5.0" styleClass="card-cream-subtle">
                         <padding>
                             <Insets top="12.0" right="14.0" bottom="12.0" left="14.0"/>
                         </padding>
@@ -106,87 +150,87 @@
                     <Label fx:id="routeSummaryLabel" text="♿  Titik hadir dibagikan dengan izin."
                            styleClass="caption-text" wrapText="true"/>
                 </VBox>
+            </ScrollPane>
 
-                <!-- Slide-Over Drawer: Facility -->
-                <ScrollPane fx:id="facilityDrawer" fitToWidth="true" styleClass="drawer-surface"
-                            visible="false" managed="false">
-                    <VBox spacing="12.0">
-                        <padding>
-                            <Insets top="18.0" right="18.0" bottom="18.0" left="18.0"/>
-                        </padding>
-
-                        <HBox alignment="CENTER_LEFT">
-                            <Label text="DETAIL FASILITAS" styleClass="field-label" HBox.hgrow="ALWAYS"/>
-                            <Region HBox.hgrow="ALWAYS"/>
-                            <Button text="×" onAction="#handleCloseDrawers" styleClass="btn-icon-ghost"/>
-                        </HBox>
-
-                        <Label fx:id="drawerFacilityTitle" text="Stasiun MRT Bundaran HI"
-                               styleClass="heading-xl" wrapText="true"/>
-                        <Label fx:id="drawerFacilityMeta" text="Transportasi · 450 m" styleClass="body-text"/>
-
-                        <VBox styleClass="card-cream-subtle" spacing="2.0">
-                            <padding>
-                                <Insets top="10.0" right="12.0" bottom="10.0" left="12.0"/>
-                            </padding>
-                            <Label fx:id="drawerFacilityCoords" text="⌖  -6.1918, 106.8231" styleClass="field-label"/>
-                            <Label text="Koordinat lokasi fasilitas" styleClass="caption-text"/>
-                        </VBox>
-
-                        <Label text="Fitur aksesibilitas" styleClass="heading-md"/>
-                        <VBox fx:id="drawerFeaturesBox" spacing="8.0"/>
-
-                        <Button text="Lihat detail lengkap" onAction="#handleOpenSelectedFacilityDetail"
-                                maxWidth="1.7976931348623157E308" styleClass="btn-secondary"/>
-                        <Button text="Lihat Rute Arah" onAction="#handleRouteToSelectedFacility"
-                                maxWidth="1.7976931348623157E308" styleClass="btn-primary"/>
-                    </VBox>
-                </ScrollPane>
-
-                <!-- Slide-Over Drawer: Disability Presence -->
-                <VBox fx:id="presenceDrawer" styleClass="drawer-surface" spacing="12.0"
-                      visible="false" managed="false">
+            <!-- Slide-Over Drawer: Facility -->
+            <ScrollPane fx:id="facilityDrawer" fitToWidth="true" styleClass="drawer-surface"
+                        visible="false" managed="false">
+                <VBox spacing="12.0">
                     <padding>
-                        <Insets top="20.0" right="20.0" bottom="20.0" left="20.0"/>
+                        <Insets top="18.0" right="18.0" bottom="18.0" left="18.0"/>
                     </padding>
 
                     <HBox alignment="CENTER_LEFT">
-                        <Label text="KEBERADAAN DISABILITAS" styleClass="field-label"/>
+                        <Label text="DETAIL FASILITAS" styleClass="field-label" HBox.hgrow="ALWAYS"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Button text="×" onAction="#handleCloseDrawers" styleClass="btn-icon-ghost"/>
                     </HBox>
 
-                    <Label fx:id="drawerPresenceTitle" text="Pengguna kursi roda"
+                    <Label fx:id="drawerFacilityTitle" text="Stasiun MRT Bundaran HI"
                            styleClass="heading-xl" wrapText="true"/>
-                    <Label fx:id="drawerPresenceSubtitle" text="♿  Membutuhkan pendamping" styleClass="body-text"/>
+                    <Label fx:id="drawerFacilityMeta" text="Transportasi · 450 m" styleClass="body-text"/>
 
                     <VBox styleClass="card-cream-subtle" spacing="2.0">
                         <padding>
                             <Insets top="10.0" right="12.0" bottom="10.0" left="12.0"/>
                         </padding>
-                        <Label fx:id="drawerPresenceCoords" text="⌖  -6.1932, 106.8214" styleClass="field-label"/>
-                        <Label fx:id="drawerPresenceUpdated" text="Diperbarui sekarang" styleClass="caption-text"/>
+                        <Label fx:id="drawerFacilityCoords" text="⌖  -6.1918, 106.8231" styleClass="field-label"/>
+                        <Label text="Koordinat lokasi fasilitas" styleClass="caption-text"/>
                     </VBox>
 
-                    <Label fx:id="drawerPresenceDistance" text="250 m dari lokasi Anda" styleClass="heading-md"/>
-                    <Label text="Check-in sukarela dari pengguna/pendamping. Identitas pribadi tidak ditampilkan."
-                           styleClass="caption-text" wrapText="true"/>
+                    <Label text="Fitur aksesibilitas" styleClass="heading-md"/>
+                    <VBox fx:id="drawerFeaturesBox" spacing="8.0"/>
 
-                    <Label fx:id="drawerPresenceBadge" text="♿  NEEDS ASSISTANCE" styleClass="badge-assistance"/>
-
-                    <Region VBox.vgrow="ALWAYS"/>
-
-                    <Button text="Lihat Rute Arah" onAction="#handleRouteToSelectedPresence"
+                    <Button text="Lihat detail lengkap" onAction="#handleOpenSelectedFacilityDetail"
+                            maxWidth="1.7976931348623157E308" styleClass="btn-secondary"/>
+                    <Button text="Lihat Rute Arah" onAction="#handleRouteToSelectedFacility"
                             maxWidth="1.7976931348623157E308" styleClass="btn-primary"/>
                 </VBox>
-            </StackPane>
-        </HBox>
-    </StackPane>
+            </ScrollPane>
+
+            <!-- Slide-Over Drawer: Disability Presence -->
+            <VBox fx:id="presenceDrawer" styleClass="drawer-surface" spacing="12.0"
+                  visible="false" managed="false">
+                <padding>
+                    <Insets top="20.0" right="20.0" bottom="20.0" left="20.0"/>
+                </padding>
+
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="KEBERADAAN DISABILITAS" styleClass="field-label"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button text="×" onAction="#handleCloseDrawers" styleClass="btn-icon-ghost"/>
+                </HBox>
+
+                <Label fx:id="drawerPresenceTitle" text="Pengguna kursi roda"
+                       styleClass="heading-xl" wrapText="true"/>
+                <Label fx:id="drawerPresenceSubtitle" text="♿  Membutuhkan pendamping" styleClass="body-text"/>
+
+                <VBox styleClass="card-cream-subtle" spacing="2.0">
+                    <padding>
+                        <Insets top="10.0" right="12.0" bottom="10.0" left="12.0"/>
+                    </padding>
+                    <Label fx:id="drawerPresenceCoords" text="⌖  -6.1932, 106.8214" styleClass="field-label"/>
+                    <Label fx:id="drawerPresenceUpdated" text="Diperbarui sekarang" styleClass="caption-text"/>
+                </VBox>
+
+                <Label fx:id="drawerPresenceDistance" text="250 m dari lokasi Anda" styleClass="heading-md"/>
+                <Label text="Check-in sukarela dari pengguna/pendamping. Identitas pribadi tidak ditampilkan."
+                       styleClass="caption-text" wrapText="true"/>
+
+                <Label fx:id="drawerPresenceBadge" text="♿  NEEDS ASSISTANCE" styleClass="badge-assistance"/>
+
+                <Region VBox.vgrow="ALWAYS"/>
+
+                <Button text="Lihat Rute Arah" onAction="#handleRouteToSelectedPresence"
+                        maxWidth="1.7976931348623157E308" styleClass="btn-primary"/>
+            </VBox>
+        </StackPane>
+    </HBox>
 
     <!-- Map Legend -->
-    <HBox spacing="18.0" alignment="CENTER_LEFT">
+    <FlowPane hgap="18.0" vgap="6.0" alignment="CENTER_LEFT">
         <Label text="▣  Fasilitas publik" styleClass="caption-text"/>
         <Label text="♿  Keberadaan disabilitas" styleClass="caption-text"/>
-        <Label text="◎  Lokasi Anda" styleClass="caption-text"/>
-    </HBox>
+        <Label text="◎  Lokasi Anda (klik 'Geser Lokasi Anda' atau seret pin)" styleClass="caption-text"/>
+    </FlowPane>
 </VBox>

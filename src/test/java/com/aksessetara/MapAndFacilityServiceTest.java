@@ -2,6 +2,7 @@ package com.aksessetara;
 
 import com.aksessetara.api.OsmApiClient;
 import com.aksessetara.config.AppConfig;
+import com.aksessetara.controller.SchematicMapView;
 import com.aksessetara.model.Facility;
 import com.aksessetara.repository.fallback.SimulationDataStore;
 import com.aksessetara.repository.fallback.SimulationFacilityRepository;
@@ -61,5 +62,24 @@ class MapAndFacilityServiceTest {
         assertNotNull(surabaya);
         assertEquals(-7.2575, surabaya[0], 0.01);
         assertEquals(112.7521, surabaya[1], 0.01);
+    }
+
+    @Test
+    void schematicMapProjectionRoundTripsCoordinatesAccurately() {
+        double camLat = -6.1918;
+        double camLng = 106.8231;
+        double targetLat = -6.1766;
+        double targetLng = 106.8305;
+        double width = 920.0;
+        double height = 560.0;
+        double scale = SchematicMapView.BASE_SCALE * 1.25;
+
+        double[] screen = SchematicMapView.project(targetLat, targetLng, camLat, camLng, width, height, scale);
+        double[] world = SchematicMapView.unproject(screen[0], screen[1], camLat, camLng, width, height, scale);
+
+        assertEquals(targetLat, world[0], 1e-7);
+        assertEquals(targetLng, world[1], 1e-7);
+        assertEquals("+", SchematicMapView.symbolForCategory("Rumah Sakit"));
+        assertEquals("🌳", SchematicMapView.symbolForCategory("Ruang Publik"));
     }
 }

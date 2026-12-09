@@ -65,17 +65,41 @@
       font-size: 15px;
       font-weight: bold;
     }
+    .user-wrap {
+      position: relative;
+      width: 44px;
+      height: 44px;
+    }
+    .user-halo {
+      position: absolute;
+      left: 2px;
+      top: 2px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(96, 97, 182, 0.25);
+      border: 2px dashed #00105B;
+      animation: radarPulse 1.8s ease-out infinite;
+    }
     .user-pin {
+      position: absolute;
+      left: 7px;
+      top: 7px;
       width: 30px;
       height: 30px;
       border-radius: 50%;
-      background: #6061B6;
+      background: #00105B;
       color: #FFFFFF;
-      border: 3px solid #FFFFFF;
+      border: 3px solid #FCF9EC;
+      box-shadow: 0 3px 8px rgba(0, 16, 91, 0.35);
       text-align: center;
       line-height: 24px;
       font-weight: bold;
       font-size: 14px;
+      cursor: grab;
+    }
+    .move-crosshair, .move-crosshair .leaflet-interactive {
+      cursor: crosshair !important;
     }
     @keyframes radarPulse {
       0% { transform: scale(0.78); opacity: 0.9; }
@@ -162,16 +186,31 @@
       if (map) map.invalidateSize(true);
     }
 
+    function setMoveMode(active) {
+      const el = document.getElementById("map");
+      if (!el) return;
+      if (active) el.classList.add("move-crosshair");
+      else el.classList.remove("move-crosshair");
+    }
+
     function setUserLocation(lat, lng) {
       if (!map) return;
       userLayer.clearLayers();
       const icon = L.divIcon({
         className: "",
-        html: '<div class="user-pin">◎</div>',
-        iconSize: [30, 30],
-        iconAnchor: [15, 15]
+        html: '<div class="user-wrap"><div class="user-halo"></div><div class="user-pin">◎</div></div>',
+        iconSize: [44, 44],
+        iconAnchor: [22, 22]
       });
-      L.marker([lat, lng], { icon: icon }).bindTooltip("Lokasi Anda").addTo(userLayer);
+      const marker = L.marker([lat, lng], { icon: icon, draggable: true });
+      marker.bindTooltip("Lokasi Anda (seret untuk menggeser)");
+      marker.on("dragend", function (ev) {
+        const pos = ev.target.getLatLng();
+        if (window.javaBridge && typeof window.javaBridge.onUserPinDragged === "function") {
+          window.javaBridge.onUserPinDragged(pos.lat, pos.lng);
+        }
+      });
+      marker.addTo(userLayer);
     }
 
     function setFacilities(jsonStr) {

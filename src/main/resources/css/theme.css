@@ -13,18 +13,29 @@
 
 .card-surface {
     -fx-background-color: #FFFFFF;
-    -fx-background-radius: 12px;
-    -fx-border-color: rgba(0, 16, 91, 0.12);
+    -fx-background-radius: 16px;
+    -fx-border-color: rgba(0, 16, 91, 0.11);
     -fx-border-width: 1px;
-    -fx-border-radius: 12px;
+    -fx-border-radius: 16px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 16, 91, 0.06), 14, 0, 0, 3);
+}
+
+.card-interactive {
+    -fx-cursor: hand;
+}
+
+.card-interactive:hover {
+    -fx-border-color: #6061B6;
+    -fx-border-width: 1.5px;
+    -fx-effect: dropshadow(gaussian, rgba(96, 97, 182, 0.16), 18, 0, 0, 4);
 }
 
 .card-cream-subtle {
     -fx-background-color: #FCF9EC;
-    -fx-background-radius: 10px;
+    -fx-background-radius: 12px;
     -fx-border-color: rgba(0, 16, 91, 0.10);
     -fx-border-width: 1px;
-    -fx-border-radius: 10px;
+    -fx-border-radius: 12px;
 }
 
 /* Header & Sidebar (80px White Header, 220px Navy Sidebar) */
@@ -383,10 +394,53 @@
 
 .map-frame {
     -fx-background-color: #F4F0E0;
-    -fx-background-radius: 12px;
+    -fx-background-radius: 16px;
     -fx-border-color: rgba(0, 16, 91, 0.14);
     -fx-border-width: 1px;
-    -fx-border-radius: 12px;
+    -fx-border-radius: 16px;
+}
+
+.map-floating-banner {
+    -fx-background-color: #00105B;
+    -fx-background-radius: 22px;
+    -fx-border-color: #C9B5E0;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 22px;
+    -fx-padding: 8px 16px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 16, 91, 0.25), 16, 0, 0, 4);
+}
+
+.map-floating-banner-text {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.map-banner-cancel {
+    -fx-background-color: #6061B6;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 14px;
+    -fx-padding: 4px 12px;
+    -fx-cursor: hand;
+}
+
+.map-banner-cancel:hover {
+    -fx-background-color: #C9B5E0;
+    -fx-text-fill: #00105B;
+}
+
+.map-hint-pill {
+    -fx-background-color: rgba(255, 255, 255, 0.94);
+    -fx-text-fill: #00105B;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 16px;
+    -fx-border-color: rgba(0, 16, 91, 0.14);
+    -fx-border-width: 1px;
+    -fx-border-radius: 16px;
+    -fx-padding: 6px 12px;
 }
 
 .map-control-btn {
@@ -394,12 +448,13 @@
     -fx-text-fill: #00105B;
     -fx-font-size: 16px;
     -fx-font-weight: bold;
-    -fx-min-width: 40px;
-    -fx-min-height: 40px;
-    -fx-background-radius: 8px;
+    -fx-min-width: 42px;
+    -fx-min-height: 42px;
+    -fx-background-radius: 12px;
     -fx-border-color: rgba(0, 16, 91, 0.14);
-    -fx-border-radius: 8px;
+    -fx-border-radius: 12px;
     -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0, 16, 91, 0.10), 8, 0, 0, 2);
 }
 
 .map-control-btn:hover {
