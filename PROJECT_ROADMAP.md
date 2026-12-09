@@ -12,7 +12,7 @@ Dokumen ini membagi pengerjaan proyek **AksesSetara (Desktop JavaFX 21, OpenStre
 - [x] **Fase 4: Katalog Fasilitas, Filter Chip, Detail Fasilitas, & Preferensi Akses (`04`, `05`, `07`)**
 - [x] **Fase 5: Ruang Admin — Kelola Titik Peta Fasilitas & Laporan Audit Lapangan (`06` + Admin Report)**
 - [x] **Fase 6: Skema SQL 7 Tabel Supabase, RLS, & Koneksi Async `HttpClient` REST API**
-- [ ] **Fase 7: Audit Kualitas (Alibaba OCR, Anti-Slop WCAG) & Finalisasi Dokumentasi**
+- [x] **Fase 7: Audit Kualitas (Alibaba OCR, Anti-Slop WCAG) & Finalisasi Dokumentasi**
 
 ---
 
@@ -54,5 +54,5 @@ Dokumen ini membagi pengerjaan proyek **AksesSetara (Desktop JavaFX 21, OpenStre
 - **Checkpoint Uji:** Pastikan seluruh operasi jaringan non-blocking (UI tidak freeze) dan tidak ada secret/`service_role` di kode aplikasi.
 
 ### FASE 7: Audit Kualitas (Alibaba Open Code Review & Anti-Slop) & Finalisasi
-- [ ] Unit tests JUnit 5 (perhitungan jarak Haversine, filter fasilitas, manajemen sesi, validasi form, serialisasi JSON).
-- [ ] Full code review dengan standar `open-code-review` & `antislop` + dokumentasi lengkap `README.md`.
+- [x] Unit tests JUnit 5 (perhitungan jarak Haversine, filter fasilitas, manajemen sesi, validasi form, serialisasi JSON).
+- [x] Full code review dengan standar `open-code-review` & `antislop` + dokumentasi lengkap `README.md`.
