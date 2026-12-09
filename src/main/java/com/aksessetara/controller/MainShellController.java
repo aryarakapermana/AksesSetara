@@ -179,29 +179,6 @@ public class MainShellController {
         }
     }
 
-    private void showPendingModuleNotice(Button activeButton, String title, String message) {
-        setActiveNav(activeButton);
-        VBox box = new VBox(12.0);
-        box.getStyleClass().add("card-surface");
-        box.setMaxWidth(580.0);
-        box.setMaxHeight(VBox.USE_PREF_SIZE);
-        box.setStyle("-fx-padding: 28;");
-
-        Label heading = new Label(title);
-        heading.getStyleClass().add("heading-xl");
-
-        Label body = new Label(message);
-        body.getStyleClass().add("body-text");
-        body.setWrapText(true);
-
-        Button backBtn = new Button("←  Kembali ke Peta Aksesibilitas");
-        backBtn.getStyleClass().add("btn-primary");
-        backBtn.setOnAction(e -> handleOpenMaps());
-
-        box.getChildren().addAll(heading, body, backBtn);
-        contentArea.getChildren().setAll(box);
-    }
-
     private void setActiveNav(Button activeButton) {
         List<Button> buttons = List.of(
                 navMapsButton, navCatalogButton, navPrefsButton,
