@@ -50,8 +50,20 @@ public class MapService {
         Map<String, double[]> presets = new LinkedHashMap<>();
         presets.put("Jakarta Pusat", new double[]{AppConfig.DEFAULT_LATITUDE, AppConfig.DEFAULT_LONGITUDE});
         presets.put("Jakarta Selatan", new double[]{-6.2615, 106.8106});
+        presets.put("Jakarta Barat", new double[]{-6.1674, 106.7637});
+        presets.put("Jakarta Timur", new double[]{-6.2250, 106.9004});
+        presets.put("Jakarta Utara", new double[]{-6.1384, 106.8639});
         presets.put("Bandung", new double[]{-6.9175, 107.6191});
         presets.put("Surabaya", new double[]{-7.2575, 112.7521});
+        presets.put("Yogyakarta", new double[]{-7.7956, 110.3695});
+        presets.put("Semarang", new double[]{-6.9667, 110.4167});
+        presets.put("Bogor", new double[]{-6.5971, 106.8060});
+        presets.put("Depok", new double[]{-6.4025, 106.7942});
+        presets.put("Tangerang", new double[]{-6.1783, 106.6319});
+        presets.put("Bekasi", new double[]{-6.2383, 106.9756});
+        presets.put("Medan", new double[]{3.5952, 98.6722});
+        presets.put("Palembang", new double[]{-2.9761, 104.7754});
+        presets.put("Makassar", new double[]{-5.1477, 119.4327});
         return presets;
     }
 

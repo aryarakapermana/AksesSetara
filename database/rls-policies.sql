@@ -211,7 +211,9 @@ BEGIN
 
   IF p_publish_facility AND p_new_status = 'RESOLVED' THEN
     UPDATE public.facilities
-    SET publication_status = 'PUBLISHED', updated_at = NOW()
+    SET publication_status = 'PUBLISHED',
+        last_verified_at = NOW(),
+        updated_at = NOW()
     WHERE facility_id = v_updated.facility_id;
   END IF;
 

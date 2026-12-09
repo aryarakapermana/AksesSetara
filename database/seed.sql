@@ -13,7 +13,9 @@ INSERT INTO public.accessibility_features (feature_code, feature_name, descripti
 ('ACCESSIBLE_TOILET', 'Toilet Aksesibel', 'Toilet luas dengan pegangan tangan'),
 ('GUIDING_BLOCK', 'Guiding Block', 'Ubin pemandu tunanetra'),
 ('BRAILLE', 'Informasi Braille', 'Papan petunjuk huruf Braille'),
-('AUDIO_LOOP', 'Loop pendengaran', 'Sistem audio bantu dengar')
+('AUDIO_LOOP', 'Loop pendengaran', 'Sistem audio bantu dengar'),
+('BISINDO', 'Layar Bahasa Isyarat BISINDO', 'Kios atau layar informasi layanan bahasa isyarat BISINDO'),
+('RUANG_SELA', 'Ruang Sela / Ruang Tenang', 'Ruang tenang inklusif bagi pengguna disabilitas sensorik atau neurodivergen')
 ON CONFLICT (feature_code) DO NOTHING;
 
 INSERT INTO public.facilities (category_id, facility_name, address, city, description, phone, latitude, longitude, publication_status)

@@ -62,6 +62,8 @@ public final class SimulationDataStore {
         features.add(new AccessibilityFeature(4, "GUIDING_BLOCK", "Guiding Block", "Ubin pemandu tunanetra"));
         features.add(new AccessibilityFeature(5, "BRAILLE", "Informasi Braille", "Papan petunjuk huruf Braille"));
         features.add(new AccessibilityFeature(6, "AUDIO_LOOP", "Loop pendengaran", "Sistem audio bantu dengar"));
+        features.add(new AccessibilityFeature(7, "BISINDO", "Layar Bahasa Isyarat BISINDO", "Kios atau layar layanan bahasa isyarat BISINDO"));
+        features.add(new AccessibilityFeature(8, "RUANG_SELA", "Ruang Sela / Ruang Tenang", "Ruang tenang inklusif untuk disabilitas sensorik"));
     }
 
     private void seedFacilities() {
