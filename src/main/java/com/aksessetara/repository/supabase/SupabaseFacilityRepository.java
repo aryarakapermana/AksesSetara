@@ -39,16 +39,26 @@ public class SupabaseFacilityRepository implements FacilityRepository {
         return sessionManager.getCurrentSession().map(UserSession::getAccessToken).orElse("");
     }
 
+    private String getWithPublicFallback(String path, boolean allowAnonRetry) {
+        String userToken = token();
+        try {
+            return http.get(path, userToken);
+        } catch (ApiException e) {
+            if (allowAnonRetry && e.getStatusCode() == 401 && !userToken.isBlank()) {
+                return http.get(path, "");
+            }
+            throw e;
+        }
+    }
+
     @Override
     public List<Facility> findAll(boolean includeUnpublished) {
         try {
             String filter = includeUnpublished ? "" : "&publication_status=eq.PUBLISHED";
-            String resp = http.get(
-                    "/rest/v1/facilities?select=*,facility_categories(category_name),"
-                            + "facility_accessibility(feature_id,availability,notes,accessibility_features(feature_code,feature_name))"
-                            + filter,
-                    token()
-            );
+            String path = "/rest/v1/facilities?select=*,facility_categories(category_name),"
+                    + "facility_accessibility(feature_id,availability,notes,accessibility_features(feature_code,feature_name))"
+                    + filter;
+            String resp = getWithPublicFallback(path, !includeUnpublished);
             return JsonUtil.parseFacilities(resp);
         } catch (ApiException e) {
             return fallback.findAll(includeUnpublished);
@@ -58,12 +68,10 @@ public class SupabaseFacilityRepository implements FacilityRepository {
     @Override
     public Optional<Facility> findById(long facilityId) {
         try {
-            String resp = http.get(
-                    "/rest/v1/facilities?facility_id=eq." + facilityId
-                            + "&select=*,facility_categories(category_name),"
-                            + "facility_accessibility(feature_id,availability,notes,accessibility_features(feature_code,feature_name))",
-                    token()
-            );
+            String path = "/rest/v1/facilities?facility_id=eq." + facilityId
+                    + "&select=*,facility_categories(category_name),"
+                    + "facility_accessibility(feature_id,availability,notes,accessibility_features(feature_code,feature_name))";
+            String resp = getWithPublicFallback(path, true);
             List<Facility> list = JsonUtil.parseFacilities(resp);
             return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
         } catch (ApiException e) {
@@ -123,7 +131,7 @@ public class SupabaseFacilityRepository implements FacilityRepository {
     @Override
     public List<FacilityCategory> findAllCategories() {
         try {
-            return JsonUtil.parseCategories(http.get("/rest/v1/facility_categories?order=category_id.asc", token()));
+            return JsonUtil.parseCategories(getWithPublicFallback("/rest/v1/facility_categories?order=category_id.asc", true));
         } catch (ApiException e) {
             return fallback.findAllCategories();
         }
@@ -150,7 +158,7 @@ public class SupabaseFacilityRepository implements FacilityRepository {
     @Override
     public List<AccessibilityFeature> findAllFeatures() {
         try {
-            return JsonUtil.parseFeatures(http.get("/rest/v1/accessibility_features?order=feature_id.asc", token()));
+            return JsonUtil.parseFeatures(getWithPublicFallback("/rest/v1/accessibility_features?order=feature_id.asc", true));
         } catch (ApiException e) {
             return fallback.findAllFeatures();
         }

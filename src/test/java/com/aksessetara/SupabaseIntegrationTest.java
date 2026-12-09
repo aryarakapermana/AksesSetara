@@ -1,6 +1,7 @@
 package com.aksessetara;
 
 import com.aksessetara.api.JsonUtil;
+import com.aksessetara.api.SupabaseHttpClient;
 import com.aksessetara.config.SupabaseConfig;
 import com.aksessetara.enums.AccessibilityPreference;
 import com.aksessetara.enums.AssistanceStatus;
@@ -93,5 +94,10 @@ class SupabaseIntegrationTest {
         Files.writeString(malformedQuoteEnv, "SUPABASE_URL=\"\nSUPABASE_ANON_KEY='\n");
         SupabaseConfig config = new SupabaseConfig(malformedQuoteEnv);
         assertFalse(config.isConfigured());
+
+        assertEquals("anon.jwt.token",
+                SupabaseHttpClient.resolveBearerToken("sim-access-12345", "anon.jwt.token"));
+        assertEquals("user.jwt.token",
+                SupabaseHttpClient.resolveBearerToken("user.jwt.token", "anon.jwt.token"));
     }
 }

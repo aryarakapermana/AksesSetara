@@ -55,9 +55,7 @@ public class SupabaseHttpClient {
                 .header("apikey", config.getSupabaseAnonKey())
                 .header("Content-Type", "application/json");
 
-        String token = (bearerToken != null && !bearerToken.isBlank())
-                ? bearerToken
-                : config.getSupabaseAnonKey();
+        String token = resolveBearerToken(bearerToken, config.getSupabaseAnonKey());
         builder.header("Authorization", "Bearer " + token);
 
         if (preferHeader != null && !preferHeader.isBlank()) {
@@ -85,6 +83,23 @@ public class SupabaseHttpClient {
             Thread.currentThread().interrupt();
             throw new ApiException("Permintaan jaringan dibatalkan.", e);
         }
+    }
+
+    public static String resolveBearerToken(String bearerToken, String anonKey) {
+        if (bearerToken != null && !bearerToken.isBlank() && isLikelyJwt(bearerToken)) {
+            return bearerToken.trim();
+        }
+        return anonKey != null ? anonKey : "";
+    }
+
+    private static boolean isLikelyJwt(String token) {
+        String trimmed = token.trim();
+        if (trimmed.startsWith("sim-")) {
+            return false;
+        }
+        int firstDot = trimmed.indexOf('.');
+        int lastDot = trimmed.lastIndexOf('.');
+        return firstDot > 0 && lastDot > firstDot && lastDot < trimmed.length() - 1;
     }
 
     private static String extractSafeErrorMessage(String responseBody) {
