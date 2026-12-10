@@ -5,6 +5,7 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -18,10 +19,15 @@
             <Insets top="24.0" right="28.0" bottom="24.0" left="28.0"/>
         </padding>
 
-        <Button text="←  Kembali ke katalog" onAction="#handleBackToCatalog" styleClass="link-action"/>
+        <Button text="←  Kembali ke katalog" onAction="#handleBackToCatalog"
+                accessibleText="Kembali ke halaman katalog fasilitas" styleClass="link-action"/>
 
-        <VBox spacing="4.0">
+        <VBox spacing="6.0">
             <Label fx:id="facilityTitleLabel" text="Stasiun MRT Bundaran HI" styleClass="heading-xl" wrapText="true"/>
+            <FlowPane hgap="10.0" vgap="6.0" alignment="CENTER_LEFT">
+                <Label fx:id="confidenceBadgeLabel" text="✓  Terverifikasi" styleClass="badge-available"/>
+                <Label fx:id="lastVerifiedLabel" text="Terakhir diperiksa: -" styleClass="caption-text"/>
+            </FlowPane>
             <Label fx:id="breadcrumbLabel" text="Transportasi  /  Jakarta Pusat" styleClass="body-text"/>
         </VBox>
 
@@ -43,6 +49,8 @@
                         <Insets top="20.0" right="22.0" bottom="20.0" left="22.0"/>
                     </padding>
                     <Label text="Informasi aksesibilitas" styleClass="heading-md"/>
+                    <Label text="Keterangan: ✓ Tersedia · × Tidak Tersedia · ? Belum ada data"
+                           styleClass="caption-text" wrapText="true"/>
                     <VBox fx:id="checklistContainer" spacing="10.0"/>
                 </VBox>
             </VBox>
@@ -50,26 +58,26 @@
             <!-- Right Column: Mini Map & Navigation -->
             <VBox spacing="14.0" prefWidth="350.0" minWidth="320.0">
                 <VBox styleClass="map-frame" prefHeight="200.0">
-                    <Canvas fx:id="miniMapCanvas" width="348.0" height="198.0"/>
+                    <Canvas fx:id="miniMapCanvas" width="348.0" height="198.0"
+                            accessibleText="Pratinjau ilustrasi posisi fasilitas pada peta"/>
                 </VBox>
-
-                <VBox styleClass="card-surface" spacing="4.0">
-                    <padding>
-                        <Insets top="16.0" right="18.0" bottom="16.0" left="18.0"/>
-                    </padding>
-                    <Label fx:id="coordinatesLabel" text="⌖  -6.1918, 106.8231" styleClass="heading-md"/>
-                    <Label text="Koordinat lokasi fasilitas" styleClass="caption-text"/>
-                </VBox>
-
-                <Button text="Buka di Peta &amp; Navigasi" onAction="#handleOpenInMap"
-                        maxWidth="1.7976931348623157E308" styleClass="btn-primary"/>
 
                 <VBox styleClass="card-surface" spacing="6.0">
                     <padding>
                         <Insets top="16.0" right="18.0" bottom="16.0" left="18.0"/>
                     </padding>
-                    <Label text="Rencanakan dengan tenang." styleClass="heading-md"/>
-                    <Label text="Status fitur bertanda Belum Diverifikasi masih menunggu pemeriksaan lapangan. Hubungi pengelola fasilitas bila membutuhkan konfirmasi tambahan."
+                    <Label fx:id="coordinatesLabel" text="⌖  -6.1918, 106.8231" styleClass="heading-md"/>
+                    <Label fx:id="coordinateAccuracyLabel" text="⌖  Koordinat lokasi terpetakan" styleClass="caption-text"
+                           wrapText="true"/>
+                </VBox>
+
+                <Button fx:id="openInMapButton" text="Buka di Peta &amp; Navigasi" onAction="#handleOpenInMap"
+                        accessibleText="Buka lokasi fasilitas ini di Peta Aksesibilitas dan hitung rute"
+                        maxWidth="1.7976931348623157E308" styleClass="btn-primary"/>
+
+                <VBox styleClass="disclaimer-box" spacing="6.0">
+                    <Label text="⚠  Catatan Rute &amp; Data" styleClass="field-label"/>
+                    <Label text="Rute navigasi memakai profil pejalan kaki umum (OSRM) sehingga belum menjamin jalur bebas tangga. Fitur bertanda Belum ada data masih menunggu audit lapangan."
                            styleClass="caption-text" wrapText="true"/>
                 </VBox>
             </VBox>

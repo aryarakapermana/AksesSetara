@@ -56,31 +56,36 @@
 
                     <VBox spacing="6.0">
                         <Label text="Nama lengkap" styleClass="field-label"/>
-                        <TextField fx:id="fullNameField" promptText="Nadia Putri" styleClass="input-field"/>
+                        <TextField fx:id="fullNameField" promptText="Nadia Putri" styleClass="input-field"
+                                   accessibleText="Kolom nama lengkap"/>
                     </VBox>
 
                     <VBox spacing="6.0">
                         <Label text="Email" styleClass="field-label"/>
-                        <TextField fx:id="emailField" promptText="nadia@email.com" styleClass="input-field"/>
+                        <TextField fx:id="emailField" promptText="nadia@email.com" styleClass="input-field"
+                                   accessibleText="Kolom alamat email"/>
                     </VBox>
 
                     <VBox spacing="6.0">
                         <Label text="Kata sandi" styleClass="field-label"/>
                         <HBox styleClass="password-container" alignment="CENTER_LEFT">
                             <StackPane HBox.hgrow="ALWAYS">
-                                <PasswordField fx:id="passwordField" promptText="Minimal 6 karakter"
-                                               styleClass="password-inner"/>
-                                <TextField fx:id="visiblePasswordField" promptText="Minimal 6 karakter"
-                                           styleClass="password-inner" visible="false" managed="false"/>
+                                <PasswordField fx:id="passwordField" promptText="Minimal 8 karakter"
+                                               styleClass="password-inner" accessibleText="Kolom kata sandi minimal 8 karakter"/>
+                                <TextField fx:id="visiblePasswordField" promptText="Minimal 8 karakter"
+                                           styleClass="password-inner" accessibleText="Kolom kata sandi terlihat"
+                                           visible="false" managed="false"/>
                             </StackPane>
                             <Button fx:id="togglePasswordButton" text="◉" onAction="#handleTogglePassword"
+                                    accessibleText="Tampilkan atau sembunyikan kata sandi"
                                     styleClass="btn-icon-ghost"/>
                         </HBox>
                     </VBox>
 
                     <VBox spacing="6.0">
                         <Label text="Preferensi aksesibilitas" styleClass="field-label"/>
-                        <ComboBox fx:id="preferenceCombo" maxWidth="1.7976931348623157E308" styleClass="input-combo"/>
+                        <ComboBox fx:id="preferenceCombo" maxWidth="1.7976931348623157E308" styleClass="input-combo"
+                                  accessibleText="Pilih preferensi aksesibilitas Anda"/>
                     </VBox>
 
                     <Label text="Dapat diubah kapan saja di Preferensi Akses." styleClass="caption-text"/>

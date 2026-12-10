@@ -1,10 +1,19 @@
 package com.aksessetara.model;
 
+import com.aksessetara.enums.AccessibilityPreference;
+import com.aksessetara.enums.AvailabilityStatus;
+import com.aksessetara.enums.CoordinateAccuracy;
+import com.aksessetara.enums.DataConfidence;
 import com.aksessetara.enums.PublicationStatus;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 /**
  * Public facility entity including geolocation coordinates and accessibility checklist items.
@@ -23,6 +32,9 @@ public class Facility {
     private double latitude;
     private double longitude;
     private PublicationStatus publicationStatus = PublicationStatus.PENDING;
+    private DataConfidence dataConfidence;
+    private CoordinateAccuracy coordinateAccuracy = CoordinateAccuracy.EXACT;
+    private String lastVerifiedAt;
     private String createdAt;
     private String updatedAt;
     private final List<FacilityAccessibility> accessibilityItems = new ArrayList<>();
@@ -124,6 +136,83 @@ public class Facility {
 
     public void setPublicationStatus(PublicationStatus publicationStatus) {
         this.publicationStatus = publicationStatus != null ? publicationStatus : PublicationStatus.PENDING;
+    }
+
+    public DataConfidence getDataConfidence() {
+        return resolveDataConfidence();
+    }
+
+    public void setDataConfidence(DataConfidence dataConfidence) {
+        this.dataConfidence = dataConfidence;
+    }
+
+    public DataConfidence resolveDataConfidence() {
+        if (dataConfidence != null) {
+            return dataConfidence;
+        }
+        int confirmed = getConfirmedFeatureCount();
+        if (confirmed >= 3) {
+            return DataConfidence.VERIFIED;
+        }
+        if (confirmed >= 1) {
+            return DataConfidence.PARTIAL;
+        }
+        return DataConfidence.NO_DATA;
+    }
+
+    public CoordinateAccuracy getCoordinateAccuracy() {
+        return coordinateAccuracy != null ? coordinateAccuracy : CoordinateAccuracy.EXACT;
+    }
+
+    public void setCoordinateAccuracy(CoordinateAccuracy coordinateAccuracy) {
+        this.coordinateAccuracy = coordinateAccuracy != null ? coordinateAccuracy : CoordinateAccuracy.EXACT;
+    }
+
+    public String getLastVerifiedAt() {
+        return lastVerifiedAt;
+    }
+
+    public void setLastVerifiedAt(String lastVerifiedAt) {
+        this.lastVerifiedAt = lastVerifiedAt;
+    }
+
+    public String getFormattedLastVerified() {
+        if (lastVerifiedAt == null || lastVerifiedAt.isBlank()) {
+            return "Belum tercatat tanggal audit";
+        }
+        try {
+            Instant instant = Instant.parse(lastVerifiedAt.trim());
+            DateTimeFormatter fmt = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("id-ID"))
+                    .withZone(ZoneId.of("Asia/Jakarta"));
+            return "Terakhir diperiksa: " + fmt.format(instant);
+        } catch (RuntimeException ignored) {
+            String raw = lastVerifiedAt.trim();
+            return "Terakhir diperiksa: " + (raw.length() >= 10 ? raw.substring(0, 10) : raw);
+        }
+    }
+
+    public int getConfirmedFeatureCount() {
+        return (int) accessibilityItems.stream()
+                .filter(i -> i.getAvailability() == AvailabilityStatus.AVAILABLE
+                        || i.getAvailability() == AvailabilityStatus.UNAVAILABLE)
+                .count();
+    }
+
+    public int getAvailableFeatureCount() {
+        return (int) accessibilityItems.stream()
+                .filter(i -> i.getAvailability() == AvailabilityStatus.AVAILABLE)
+                .count();
+    }
+
+    public boolean matchesPreference(AccessibilityPreference preference) {
+        if (preference == null || preference == AccessibilityPreference.COMPANION) {
+            return true;
+        }
+        Set<String> codes = preference.getRecommendedFeatureCodes();
+        if (codes.isEmpty()) {
+            return true;
+        }
+        return codes.stream().anyMatch(this::hasAvailableFeature);
     }
 
     public String getCreatedAt() {

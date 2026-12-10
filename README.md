@@ -6,9 +6,9 @@ Aplikasi desktop **JavaFX 21** bertema **SDG 10: Reduced Inequalities (Mengurang
 
 ## Masalah yang Diangkat
 
-1. **Minimnya informasi aksesibilitas yang jelas** — Pengguna kursi roda, *low vision*, atau tuli/sulit mendengar sering kesulitan memastikan apakah suatu stasiun, rumah sakit, atau taman benar-benar punya *ramp*, *lift*, *toilet aksesibel*, atau *guiding block* sebelum berangkat. Informasi yang belum pasti ditandai jujur sebagai `UNKNOWN`.
-2. **Hambatan login berulang** — Memaksa pengguna mengetik ulang email dan kata sandi setiap kali membuka aplikasi menyulitkan pengguna *low vision* maupun disabilitas motorik. AksesSetara memakai sistem **Sekali Login** (daftar langsung masuk dan sesi tersimpan di perangkat).
-3. **Navigasi lokasi & pantauan kebutuhan pendampingan** — Aplikasi memadukan **OpenStreetMap + Leaflet + OSRM** untuk menampilkan lokasi fasilitas ramah akses, rute navigasi, serta titik keberadaan pengguna disabilitas (berbasis persetujuan sukarela & anonim) dengan fallback peta skematik saat offline.
+1. **Minimnya informasi aksesibilitas yang jelas** — Penyandang disabilitas (pengguna kursi roda, penglihatan rendah, tuli/sulit mendengar) sering kesulitan memastikan ketersediaan *ramp*, *lift*, *toilet aksesibel*, *guiding block*, *Braille*, *BISINDO*, *audio loop*, atau *Ruang Sela* sebelum berangkat. Fasilitas tanpa bukti fitur dipotong dari tampilan publik, tingkat keandalan data dibedakan jujur (`Terverifikasi` vs `Data Sebagian`), dan fitur yang belum terdata ditandai jelas sebagai `Belum ada data`.
+2. **Hambatan login berulang & aksesibilitas aplikasi (WCAG 2.1)** — AksesSetara menerapkan **Sekali Login**, navigasi penuh dengan *keyboard* (`Tab`/`Enter`/`Space`), label pembaca layar (`accessibleText`) di seluruh kontrol interaktif, **Skala Teks (100% / 125% / 150%)**, **Mode Kontras Tinggi**, dan **Kurangi Gerakan/Animasi**.
+3. **Navigasi lokasi & berbagi lokasi berbasis privasi** — Memadukan **OpenStreetMap + Leaflet + OSRM** dengan transparansi bahwa rute memakai profil pejalan kaki umum (belum menjamin jalur bebas tangga), fallback peta skematik ilustrasi saat luring, serta fitur **Berbagi Lokasi (opsional)** yang mengaburkan koordinat ±100 m, memutar ID tiap jam, dan kedaluwarsa otomatis setelah 6 jam.
 4. **Pemisahan fitur Report khusus Admin** — Antarmuka pengguna tetap bersih tanpa form laporan, sementara **Ruang Admin** memiliki modul pengelolaan titik peta fasilitas dan **Laporan & Audit Lapangan** dengan riwayat status.
 
 ---
@@ -55,7 +55,7 @@ AksesSetara/
     │       ├── fxml/                        # Tampilan UI lengkap (Register, Login, Shell, Maps, Katalog, Detail, Preferensi, Admin)
     │       ├── map/leaflet-map.html         # Engine peta interaktif OpenStreetMap + Leaflet
     │       └── images/                      # Ikon & logo aplikasi
-    └── test/java/com/aksessetara/           # Unit test JUnit 5 (17 test cases)
+    └── test/java/com/aksessetara/           # Unit test JUnit 5 (23 test cases)
 ```
 
 ---

@@ -1,6 +1,7 @@
 package com.aksessetara.navigation;
 
 import com.aksessetara.config.AppConfig;
+import com.aksessetara.service.DisplayAccessibilityManager;
 import javafx.animation.FadeTransition;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -23,9 +24,23 @@ public class ViewNavigator {
 
     private final Stage stage;
     private Scene scene;
+    private DisplayAccessibilityManager displayAccessibilityManager;
 
     public ViewNavigator(Stage stage) {
         this.stage = stage;
+    }
+
+    public void setDisplayAccessibilityManager(DisplayAccessibilityManager manager) {
+        this.displayAccessibilityManager = manager;
+        if (manager != null && scene != null) {
+            manager.applyToScene(scene);
+        }
+    }
+
+    public void refreshAccessibilityStyles() {
+        if (displayAccessibilityManager != null && scene != null) {
+            displayAccessibilityManager.applyToScene(scene);
+        }
     }
 
     public void showRegister() {
@@ -61,11 +76,19 @@ public class ViewNavigator {
                 scene.setRoot(root);
             }
 
-            root.setOpacity(0.0);
-            FadeTransition fade = new FadeTransition(Duration.millis(220), root);
-            fade.setFromValue(0.0);
-            fade.setToValue(1.0);
-            fade.play();
+            if (displayAccessibilityManager != null) {
+                displayAccessibilityManager.applyToRoot(root);
+            }
+
+            if (displayAccessibilityManager != null && displayAccessibilityManager.isReduceMotion()) {
+                root.setOpacity(1.0);
+            } else {
+                root.setOpacity(0.0);
+                FadeTransition fade = new FadeTransition(Duration.millis(220), root);
+                fade.setFromValue(0.0);
+                fade.setToValue(1.0);
+                fade.play();
+            }
         } catch (IOException e) {
             throw new IllegalStateException("Failed to load FXML view: " + fxmlPath, e);
         }

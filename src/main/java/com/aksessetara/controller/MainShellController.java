@@ -170,11 +170,16 @@ public class MainShellController {
             injectShellReference(controller);
 
             contentArea.getChildren().setAll(view);
-            view.setOpacity(0.0);
-            FadeTransition fade = new FadeTransition(Duration.millis(200), view);
-            fade.setFromValue(0.0);
-            fade.setToValue(1.0);
-            fade.play();
+            boolean reduceMotion = AppContext.getInstance().getDisplayAccessibilityManager().isReduceMotion();
+            if (reduceMotion) {
+                view.setOpacity(1.0);
+            } else {
+                view.setOpacity(0.0);
+                FadeTransition fade = new FadeTransition(Duration.millis(200), view);
+                fade.setFromValue(0.0);
+                fade.setToValue(1.0);
+                fade.play();
+            }
 
             @SuppressWarnings("unchecked")
             T typed = (T) controller;

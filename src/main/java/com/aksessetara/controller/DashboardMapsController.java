@@ -2,12 +2,17 @@ package com.aksessetara.controller;
 
 import com.aksessetara.api.OsmApiClient;
 import com.aksessetara.config.AppContext;
+import com.aksessetara.enums.AccessibilityPreference;
 import com.aksessetara.enums.AssistanceStatus;
 import com.aksessetara.enums.AvailabilityStatus;
-import com.aksessetara.enums.PublicationStatus;
+import com.aksessetara.enums.CoordinateAccuracy;
+import com.aksessetara.enums.DataConfidence;
 import com.aksessetara.model.Facility;
 import com.aksessetara.model.FacilityAccessibility;
 import com.aksessetara.model.PresencePoint;
+import com.aksessetara.model.User;
+import com.aksessetara.model.UserSession;
+import com.aksessetara.service.DisplayAccessibilityManager;
 import com.aksessetara.service.MapService;
 import com.aksessetara.service.PreferenceService;
 import com.aksessetara.util.AsyncUiRunner;
@@ -50,8 +55,9 @@ public class DashboardMapsController {
     private static final Gson GSON = new Gson();
 
     @FXML private ComboBox<String> cityCombo;
+    @FXML private HBox offlineBanner;
     @FXML private ToggleButton toggleFacilitiesBtn;
-    @FXML private ToggleButton togglePendingBtn;
+    @FXML private ToggleButton toggleProfileMatchBtn;
     @FXML private ToggleButton togglePresenceBtn;
     @FXML private ToggleButton moveLocationBtn;
     @FXML private Button switchMapModeBtn;
@@ -78,9 +84,12 @@ public class DashboardMapsController {
     @FXML private ScrollPane facilityDrawer;
     @FXML private Label drawerFacilityTitle;
     @FXML private Label drawerFacilityStatus;
+    @FXML private Label drawerFacilityVerifiedDate;
     @FXML private Label drawerFacilityMeta;
     @FXML private Label drawerFacilityCoords;
+    @FXML private Label drawerFacilityCoordAccuracy;
     @FXML private VBox drawerFeaturesBox;
+    @FXML private Button drawerRouteBtn;
 
     @FXML private VBox presenceDrawer;
     @FXML private Label drawerPresenceTitle;
@@ -93,6 +102,8 @@ public class DashboardMapsController {
     private MainShellController mainShellController;
     private MapService mapService;
     private PreferenceService preferenceService;
+    private DisplayAccessibilityManager displayManager;
+    private AccessibilityPreference userPreference = AccessibilityPreference.WHEELCHAIR;
     private SchematicMapView schematicMapView;
     private WebEngine webEngine;
     private boolean leafletReady;
@@ -120,6 +131,11 @@ public class DashboardMapsController {
         AppContext context = AppContext.getInstance();
         this.mapService = context.getMapService();
         this.preferenceService = context.getPreferenceService();
+        this.displayManager = context.getDisplayAccessibilityManager();
+        this.userPreference = context.getAuthService().getCurrentSession()
+                .map(UserSession::getUser)
+                .map(User::getAccessibilityPreference)
+                .orElse(AccessibilityPreference.WHEELCHAIR);
 
         cityCombo.setItems(FXCollections.observableArrayList(MapService.CITY_PRESETS.keySet()));
         cityCombo.getSelectionModel().select(mapService.getSelectedCity());
@@ -130,6 +146,7 @@ public class DashboardMapsController {
                 mapService.getUserLatitude(),
                 mapService.getUserLongitude()
         );
+        this.schematicMapView.setReduceMotion(displayManager.isReduceMotion());
         this.schematicMapView.setCallbacks(
                 this::openFacilityDrawer,
                 this::openPresenceDrawer,
@@ -173,10 +190,10 @@ public class DashboardMapsController {
                         pushAllDataToLeaflet();
                     }
                 } else {
-                    enableSchematicMode("Mode Luring · Peta Skematik Interaktif");
+                    enableSchematicMode("Mode Luring · Peta Skematik Ilustrasi");
                 }
             } else if (newState == Worker.State.FAILED) {
-                enableSchematicMode("Mode Luring · Peta Skematik Interaktif");
+                enableSchematicMode("Mode Luring · Peta Skematik Ilustrasi");
             }
         });
 
@@ -184,7 +201,7 @@ public class DashboardMapsController {
         if (htmlUrl != null) {
             webEngine.load(htmlUrl.toExternalForm());
         } else {
-            enableSchematicMode("Mode Skematik Interaktif");
+            enableSchematicMode("Peta Skematik Ilustrasi");
         }
     }
 
@@ -215,9 +232,9 @@ public class DashboardMapsController {
     public void refreshData(String searchQuery) {
         this.lastSearchQuery = searchQuery;
         final long requestId = ++snapshotRequestSeq;
-        boolean includePending = togglePendingBtn == null || togglePendingBtn.isSelected();
+        boolean matchProfileOnly = toggleProfileMatchBtn != null && toggleProfileMatchBtn.isSelected();
         updateUserCoordsLabel();
-        mapService.loadMapSnapshotAsync(searchQuery, includePending)
+        mapService.loadMapSnapshotAsync(searchQuery, false)
                 .whenComplete((snapshot, error) -> AsyncUiRunner.runOnUi(() -> {
                     if (requestId != snapshotRequestSeq) {
                         return;
@@ -226,9 +243,26 @@ public class DashboardMapsController {
                         mapStatusLabel.setText("Gagal memuat data peta.");
                         return;
                     }
-                    this.currentFacilities = snapshot.facilities();
+                    if (offlineBanner != null) {
+                        offlineBanner.setVisible(snapshot.offlineFallback());
+                        offlineBanner.setManaged(snapshot.offlineFallback());
+                    }
+
+                    List<Facility> facilities = snapshot.facilities();
+                    if (matchProfileOnly) {
+                        facilities = facilities.stream()
+                                .filter(f -> f.matchesPreference(userPreference))
+                                .toList();
+                    }
+
+                    this.currentFacilities = facilities;
                     this.currentPresencePoints = snapshot.presencePoints();
-                    this.nearestFacility = snapshot.nearestFacility();
+                    this.nearestFacility = facilities.isEmpty() ? null : facilities.get(0);
+                    double nearestDist = nearestFacility != null
+                            ? DistanceCalculator.distanceMeters(
+                                    mapService.getUserLatitude(), mapService.getUserLongitude(),
+                                    nearestFacility.getLatitude(), nearestFacility.getLongitude())
+                            : 0.0;
 
                     facilityCountLabel.setText(String.valueOf(currentFacilities.size()));
                     presenceCountLabel.setText(String.valueOf(currentPresencePoints.size()));
@@ -236,7 +270,7 @@ public class DashboardMapsController {
                     if (nearestFacility != null) {
                         nearestNameLabel.setText(safe(nearestFacility.getFacilityName()));
                         nearestMetaLabel.setText(safe(nearestFacility.getCategoryName()) + " · "
-                                + DistanceCalculator.formatDistance(snapshot.nearestDistanceMeters()));
+                                + DistanceCalculator.formatDistance(nearestDist));
                         String badgeText = buildNearestBadgeText(nearestFacility);
                         nearestFeatureBadge.setText(badgeText);
                         boolean hasAvail = badgeText.startsWith("✓");
@@ -244,8 +278,8 @@ public class DashboardMapsController {
                         nearestFeatureBadge.getStyleClass().add(hasAvail ? "badge-available" : "badge-unknown");
                     } else {
                         nearestNameLabel.setText("Belum ada fasilitas");
-                        nearestMetaLabel.setText("Ubah pencarian atau kota");
-                        nearestFeatureBadge.setText("—  None");
+                        nearestMetaLabel.setText("Ubah penyaring atau kota");
+                        nearestFeatureBadge.setText("?  Belum ada hasil");
                         nearestFeatureBadge.getStyleClass().removeAll("badge-available", "badge-unknown");
                         nearestFeatureBadge.getStyleClass().add("badge-unknown");
                     }
@@ -291,7 +325,7 @@ public class DashboardMapsController {
                 }
             }
         }
-        return "—  None";
+        return "?  Belum ada data";
     }
 
     private void renderNearbyFacilitiesList() {
@@ -300,7 +334,7 @@ public class DashboardMapsController {
         }
         nearbyFacilitiesBox.getChildren().clear();
         if (currentFacilities.isEmpty()) {
-            Label empty = new Label("Belum ada fasilitas pada filter ini.");
+            Label empty = new Label("Belum ada fasilitas pada penyaring ini.");
             empty.getStyleClass().add("caption-text");
             nearbyFacilitiesBox.getChildren().add(empty);
             if (nearbyListHintLabel != null) {
@@ -319,35 +353,50 @@ public class DashboardMapsController {
         for (int i = 0; i < limit; i++) {
             Facility f = currentFacilities.get(i);
             double dist = DistanceCalculator.distanceMeters(uLat, uLng, f.getLatitude(), f.getLongitude());
-            boolean verified = f.getPublicationStatus() == PublicationStatus.PUBLISHED;
+            String distText = DistanceCalculator.formatDistance(dist);
+            DataConfidence confidence = f.resolveDataConfidence();
+            boolean profileMatch = userPreference != AccessibilityPreference.COMPANION
+                    && f.matchesPreference(userPreference);
 
             VBox card = new VBox(4.0);
             card.getStyleClass().add("nearby-facility-item");
-            card.setOnMouseClicked(e -> focusFacility(f));
+            card.setMaxWidth(Double.MAX_VALUE);
 
             HBox header = new HBox(6.0);
             header.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-            Label nameLbl = new Label(safe(f.getFacilityName()));
+            String titlePrefix = profileMatch ? "★ " : "";
+            Label nameLbl = new Label(titlePrefix + safe(f.getFacilityName()));
             nameLbl.getStyleClass().add("nearby-facility-title");
             nameLbl.setWrapText(true);
             HBox.setHgrow(nameLbl, Priority.ALWAYS);
 
-            Label statusLbl = new Label(verified ? "✓" : "Draf");
+            Label statusLbl = new Label(confidence == DataConfidence.VERIFIED ? "✓" : "◐");
             statusLbl.getStyleClass().addAll(
-                    verified ? "badge-available" : "badge-unknown",
+                    confidence == DataConfidence.VERIFIED ? "badge-available" : "badge-partial",
                     "nearby-badge-mini"
             );
             header.getChildren().addAll(nameLbl, statusLbl);
 
             String meta = safe(f.getCategoryName())
                     + (f.getCity() != null && !f.getCity().isBlank() ? " · " + f.getCity() : "")
-                    + " · " + DistanceCalculator.formatDistance(dist);
+                    + " · " + distText;
             Label metaLbl = new Label(meta);
             metaLbl.getStyleClass().add("caption-text");
             metaLbl.setWrapText(true);
 
             card.getChildren().addAll(header, metaLbl);
-            nearbyFacilitiesBox.getChildren().add(card);
+
+            // Button wrapper enables Tab focus and Enter/Space activation for keyboard & screen-reader users
+            Button itemButton = new Button();
+            itemButton.setGraphic(card);
+            itemButton.setMaxWidth(Double.MAX_VALUE);
+            itemButton.getStyleClass().add("card-button-host");
+            itemButton.setAccessibleText(safe(f.getFacilityName()) + ", " + safe(f.getCategoryName())
+                    + ", jarak " + distText + ", " + confidence.getDisplayLabel()
+                    + (profileMatch ? ", sesuai profil Anda" : "")
+                    + ". Tekan Enter untuk fokus di peta.");
+            itemButton.setOnAction(e -> focusFacility(f));
+            nearbyFacilitiesBox.getChildren().add(itemButton);
         }
     }
 
@@ -400,19 +449,22 @@ public class DashboardMapsController {
         execJs(String.format(Locale.US, "setUserLocation(%.6f, %.6f)",
                 mapService.getUserLatitude(), mapService.getUserLongitude()));
         execJs("setMoveMode(" + moveLocationMode + ")");
+        execJs("setReduceMotion(" + displayManager.isReduceMotion() + ")");
 
         double uLat = mapService.getUserLatitude();
         double uLng = mapService.getUserLongitude();
         List<Map<String, Object>> facPayload = new ArrayList<>();
         for (Facility f : currentFacilities) {
             double dist = DistanceCalculator.distanceMeters(uLat, uLng, f.getLatitude(), f.getLongitude());
+            DataConfidence conf = f.resolveDataConfidence();
             Map<String, Object> item = new HashMap<>();
             item.put("id", f.getFacilityId());
             item.put("name", safe(f.getFacilityName()));
             item.put("shortName", abbreviateLabel(f.getFacilityName()));
             item.put("category", safe(f.getCategoryName()));
             item.put("distance", DistanceCalculator.formatDistance(dist));
-            item.put("verified", f.getPublicationStatus() == PublicationStatus.PUBLISHED);
+            item.put("verified", conf == DataConfidence.VERIFIED);
+            item.put("confidenceLabel", conf.getBadgeText());
             item.put("features", summarizeAvailableFeatures(f));
             item.put("lat", f.getLatitude());
             item.put("lng", f.getLongitude());
@@ -473,7 +525,7 @@ public class DashboardMapsController {
                 }
             }
         }
-        return available.isEmpty() ? "Fitur: None" : String.join(" · ", available);
+        return available.isEmpty() ? "Fitur: Belum ada data" : String.join(" · ", available);
     }
 
     @FXML
@@ -498,7 +550,12 @@ public class DashboardMapsController {
     }
 
     @FXML
-    private void handlePendingToggle() {
+    private void handleProfileMatchToggle() {
+        refreshData(lastSearchQuery);
+    }
+
+    @FXML
+    private void handleRetryConnection() {
         refreshData(lastSearchQuery);
     }
 
@@ -618,7 +675,7 @@ public class DashboardMapsController {
             mapStatusLabel.setText(leafletReady ? "Peta OpenStreetMap Aktif" : "Menghubungkan ke OpenStreetMap…");
             pushAllDataToLeaflet();
         } else {
-            enableSchematicMode("Mode Skematik Interaktif Aktif");
+            enableSchematicMode("Peta Skematik Ilustrasi Aktif");
         }
     }
 
@@ -627,8 +684,9 @@ public class DashboardMapsController {
         mapWebView.setVisible(false);
         mapWebView.setManaged(false);
         switchMapModeBtn.setText("Mode OpenStreetMap");
-        mapHintPill.setText("Seret peta · Gulir untuk perbesar · Seret pin ◎ untuk pindah lokasi");
+        mapHintPill.setText("Peta Ilustrasi (bukan GPS) · Seret peta · Gulir zoom · Seret pin ◎");
         mapStatusLabel.setText(statusText);
+        schematicMapView.setReduceMotion(displayManager.isReduceMotion());
         schematicMapView.centerCamera(mapService.getUserLatitude(), mapService.getUserLongitude(), false);
         schematicMapView.setActive(true);
     }
@@ -717,9 +775,10 @@ public class DashboardMapsController {
                     }
                     this.currentRouteCoords = route.coordinates();
                     String distStr = DistanceCalculator.formatDistance(route.distanceMeters());
-                    String modeStr = route.liveOsrmRoute() ? "Rute Jalan Kaki" : "Estimasi Jarak";
+                    String modeStr = route.liveOsrmRoute() ? "Rute Pejalan Kaki (OSRM)" : "Estimasi Garis Lurus";
                     mapStatusLabel.setText("✓  " + modeStr + " ke " + targetName + ": " + distStr);
-                    routeSummaryLabel.setText("⌖  " + modeStr + " ke " + targetName + " (" + distStr + ")");
+                    routeSummaryLabel.setText("⌖  " + modeStr + " ke " + targetName + " (" + distStr
+                            + ") · Belum menjamin bebas tangga.");
 
                     schematicMapView.setRouteCoords(route.coordinates());
                     if (leafletReady && !schematicMode) {
@@ -737,15 +796,32 @@ public class DashboardMapsController {
                 facility.getLatitude(), facility.getLongitude());
 
         drawerFacilityTitle.setText(safe(facility.getFacilityName()));
+        DataConfidence confidence = facility.resolveDataConfidence();
+        int totalItems = Math.max(1, facility.getAccessibilityItems().size());
+        int confirmed = facility.getConfirmedFeatureCount();
         if (drawerFacilityStatus != null) {
-            boolean verified = facility.getPublicationStatus() == PublicationStatus.PUBLISHED;
-            drawerFacilityStatus.setText(verified ? "✓  Terverifikasi" : "?  Menunggu Verifikasi");
-            drawerFacilityStatus.getStyleClass().removeAll("badge-available", "badge-unknown");
-            drawerFacilityStatus.getStyleClass().add(verified ? "badge-available" : "badge-unknown");
+            drawerFacilityStatus.setText(confidence.getBadgeText() + " (" + confirmed + "/" + totalItems + " fitur)");
+            drawerFacilityStatus.getStyleClass().removeAll("badge-available", "badge-partial", "badge-unknown");
+            drawerFacilityStatus.getStyleClass().add(confidence == DataConfidence.VERIFIED ? "badge-available"
+                    : (confidence == DataConfidence.PARTIAL ? "badge-partial" : "badge-unknown"));
+        }
+        if (drawerFacilityVerifiedDate != null) {
+            drawerFacilityVerifiedDate.setText(facility.getFormattedLastVerified());
         }
         drawerFacilityMeta.setText(safe(facility.getCategoryName()) + " · " + DistanceCalculator.formatDistance(dist));
         drawerFacilityCoords.setText(String.format(Locale.US, "⌖  %.4f, %.4f",
                 facility.getLatitude(), facility.getLongitude()));
+        CoordinateAccuracy accuracy = facility.getCoordinateAccuracy();
+        if (drawerFacilityCoordAccuracy != null) {
+            drawerFacilityCoordAccuracy.setText(accuracy.getBadgeText());
+        }
+        if (drawerRouteBtn != null) {
+            boolean approx = accuracy == CoordinateAccuracy.APPROX_CITY;
+            drawerRouteBtn.setDisable(approx);
+            drawerRouteBtn.setText(approx
+                    ? "Rute dinonaktifkan (koordinat perkiraan)"
+                    : "Lihat Rute Pejalan Kaki");
+        }
 
         drawerFeaturesBox.getChildren().clear();
         for (FacilityAccessibility item : facility.getAccessibilityItems()) {
@@ -784,7 +860,7 @@ public class DashboardMapsController {
                 ? point.getAccessibilityPreference().getLabel() : "Pengguna disabilitas");
         drawerPresenceSubtitle.setText("♿  " + (point.getAssistanceStatus() != null
                 ? point.getAssistanceStatus().getLabel() : ""));
-        drawerPresenceCoords.setText(String.format(Locale.US, "⌖  %.4f, %.4f",
+        drawerPresenceCoords.setText(String.format(Locale.US, "≈  %.3f, %.3f (±100 m)",
                 point.getLatitude(), point.getLongitude()));
         drawerPresenceUpdated.setText(point.getUpdatedAt() != null && !point.getUpdatedAt().isBlank()
                 ? point.getUpdatedAt() : "Diperbarui sekarang");
@@ -801,6 +877,10 @@ public class DashboardMapsController {
     private void slideInNode(javafx.scene.Node drawer) {
         drawer.setVisible(true);
         drawer.setManaged(true);
+        if (displayManager != null && displayManager.isReduceMotion()) {
+            drawer.setTranslateX(0.0);
+            return;
+        }
         drawer.setTranslateX(80.0);
         TranslateTransition slide = new TranslateTransition(Duration.millis(240), drawer);
         slide.setFromX(80.0);

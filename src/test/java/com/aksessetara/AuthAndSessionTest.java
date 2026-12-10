@@ -41,8 +41,8 @@ class AuthAndSessionTest {
         assertTrue(ValidationUtil.isBlank("   "));
         assertFalse(ValidationUtil.isValidEmail("bukan-email"));
         assertTrue(ValidationUtil.isValidEmail("nadia@email.com"));
-        assertFalse(ValidationUtil.isValidPassword("12345"));
-        assertTrue(ValidationUtil.isValidPassword("123456"));
+        assertFalse(ValidationUtil.isValidPassword("1234567"));
+        assertTrue(ValidationUtil.isValidPassword("12345678"));
     }
 
     @Test
@@ -69,9 +69,9 @@ class AuthAndSessionTest {
     @Test
     void registerRejectsDuplicateEmailAndShortPassword() {
         assertThrows(AuthException.class, () ->
-                authService.register("Nadia", "nadia@email.com", "123456", AccessibilityPreference.WHEELCHAIR));
+                authService.register("Nadia", "nadia@email.com", "rahasia123", AccessibilityPreference.WHEELCHAIR));
         assertThrows(AuthException.class, () ->
-                authService.register("Budi", "new@email.com", "123", AccessibilityPreference.WHEELCHAIR));
+                authService.register("Budi", "new@email.com", "1234567", AccessibilityPreference.WHEELCHAIR));
     }
 
     @Test

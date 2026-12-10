@@ -37,6 +37,10 @@ CREATE TABLE IF NOT EXISTS public.facilities (
     longitude DOUBLE PRECISION NOT NULL,
     publication_status TEXT NOT NULL DEFAULT 'PENDING'
         CHECK (publication_status IN ('PENDING', 'PUBLISHED', 'ARCHIVED')),
+    data_confidence TEXT NOT NULL DEFAULT 'NO_DATA'
+        CHECK (data_confidence IN ('VERIFIED', 'PARTIAL', 'NO_DATA')),
+    coordinate_accuracy TEXT NOT NULL DEFAULT 'EXACT'
+        CHECK (coordinate_accuracy IN ('EXACT', 'APPROX_CITY')),
     last_verified_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

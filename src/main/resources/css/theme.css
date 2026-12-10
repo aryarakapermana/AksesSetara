@@ -533,4 +533,161 @@
     -fx-font-weight: bold;
 }
 
+/* Keyboard-accessible button cards & WCAG 2.1 focus visibility */
+.card-button-host {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+    -fx-alignment: TOP_LEFT;
+    -fx-content-display: GRAPHIC_ONLY;
+}
+
+.card-button-host:focused .card-surface,
+.card-button-host:focused .nearby-facility-item,
+.card-interactive:focused,
+.nearby-facility-item:focused,
+.chip-toggle:focused,
+.nav-item:focused,
+.nav-item-active:focused,
+.map-control-btn:focused,
+.btn-icon-ghost:focused {
+    -fx-border-color: #00105B;
+    -fx-border-width: 2.5px;
+}
+
+.nav-item:focused,
+.nav-item-active:focused {
+    -fx-border-color: #FCF9EC;
+    -fx-border-width: 2.5px;
+    -fx-border-radius: 9px;
+}
+
+.badge-partial {
+    -fx-background-color: #ECE8FA;
+    -fx-text-fill: #00105B;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 7px;
+    -fx-padding: 4px 10px;
+}
+
+.offline-banner {
+    -fx-background-color: #FFF4DC;
+    -fx-border-color: #9A6700;
+    -fx-border-width: 1.2px;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-padding: 10px 14px;
+}
+
+.offline-banner-text {
+    -fx-text-fill: #00105B;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.disclaimer-box {
+    -fx-background-color: #F5EFE0;
+    -fx-border-color: rgba(0, 16, 91, 0.22);
+    -fx-border-width: 1px;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-padding: 10px 12px;
+}
+
+.preference-match-banner {
+    -fx-background-color: #ECE8FA;
+    -fx-border-color: #6061B6;
+    -fx-border-width: 1px;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-padding: 8px 14px;
+}
+
+/* Text scaling modes (WCAG 1.4.4) */
+.text-scale-125 {
+    -fx-font-size: 17px;
+}
+.text-scale-125 .heading-xl { -fx-font-size: 28px; }
+.text-scale-125 .heading-md { -fx-font-size: 19px; }
+.text-scale-125 .field-label,
+.text-scale-125 .body-text,
+.text-scale-125 .btn-primary,
+.text-scale-125 .btn-secondary,
+.text-scale-125 .nav-item,
+.text-scale-125 .nav-item-active,
+.text-scale-125 .input-field,
+.text-scale-125 .input-combo,
+.text-scale-125 .accessible-checkbox { -fx-font-size: 17px; }
+.text-scale-125 .caption-text,
+.text-scale-125 .chip-toggle,
+.text-scale-125 .badge-available,
+.text-scale-125 .badge-partial,
+.text-scale-125 .badge-unknown,
+.text-scale-125 .badge-unavailable,
+.text-scale-125 .nearby-facility-title { -fx-font-size: 15px; }
+
+.text-scale-150 {
+    -fx-font-size: 20px;
+}
+.text-scale-150 .heading-xl { -fx-font-size: 32px; }
+.text-scale-150 .heading-md { -fx-font-size: 22px; }
+.text-scale-150 .field-label,
+.text-scale-150 .body-text,
+.text-scale-150 .btn-primary,
+.text-scale-150 .btn-secondary,
+.text-scale-150 .nav-item,
+.text-scale-150 .nav-item-active,
+.text-scale-150 .input-field,
+.text-scale-150 .input-combo,
+.text-scale-150 .accessible-checkbox { -fx-font-size: 20px; }
+.text-scale-150 .caption-text,
+.text-scale-150 .chip-toggle,
+.text-scale-150 .badge-available,
+.text-scale-150 .badge-partial,
+.text-scale-150 .badge-unknown,
+.text-scale-150 .badge-unavailable,
+.text-scale-150 .nearby-facility-title { -fx-font-size: 17px; }
+
+/* High-Contrast Mode (WCAG AAA enhanced borders & pure surfaces) */
+.high-contrast,
+.high-contrast .page-cream {
+    -fx-background-color: #FFFFFF;
+}
+.high-contrast .card-surface,
+.high-contrast .card-cream-subtle,
+.high-contrast .nearby-facility-item,
+.high-contrast .metric-box,
+.high-contrast .reassurance-box,
+.high-contrast .disclaimer-box {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #00105B;
+    -fx-border-width: 2px;
+}
+.high-contrast .heading-xl,
+.high-contrast .heading-md,
+.high-contrast .field-label,
+.high-contrast .body-text,
+.high-contrast .caption-text,
+.high-contrast .nearby-facility-title {
+    -fx-text-fill: #000838;
+}
+.high-contrast .btn-primary {
+    -fx-background-color: #000838;
+    -fx-border-color: #000838;
+    -fx-border-width: 2px;
+}
+.high-contrast .btn-secondary,
+.high-contrast .chip-toggle,
+.high-contrast .input-field,
+.high-contrast .input-combo {
+    -fx-border-color: #000838;
+    -fx-border-width: 2px;
+}
+.high-contrast .chip-toggle:selected {
+    -fx-background-color: #000838;
+    -fx-text-fill: #FFFFFF;
+}
+
+
 

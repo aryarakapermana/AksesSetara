@@ -144,7 +144,7 @@ CREATE POLICY "report_history_admin_only" ON public.report_status_history
   FOR ALL TO authenticated
   USING (private.is_admin()) WITH CHECK (private.is_admin());
 
--- 5. Privacy-by-Design RPC for disability presence map pins (authenticated only, omits name & email)
+-- 5. Privacy-by-Design RPC for disability presence map pins (~110m fuzzing, hourly rotating hash, 6h auto-expiry)
 CREATE OR REPLACE FUNCTION public.get_public_presence_points()
 RETURNS TABLE (
     presence_id_hash TEXT,
@@ -160,17 +160,18 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT
-    md5(u.user_id::text) AS presence_id_hash,
+    md5(u.user_id::text || date_trunc('hour', NOW())::text) AS presence_id_hash,
     u.accessibility_preference,
-    u.presence_lat,
-    u.presence_lng,
+    ROUND(u.presence_lat::numeric, 3)::double precision AS presence_lat,
+    ROUND(u.presence_lng::numeric, 3)::double precision AS presence_lng,
     u.assistance_status,
     u.updated_at
   FROM public.users u
   WHERE u.share_presence = TRUE
     AND u.is_active = TRUE
     AND u.presence_lat IS NOT NULL
-    AND u.presence_lng IS NOT NULL;
+    AND u.presence_lng IS NOT NULL
+    AND u.updated_at >= NOW() - INTERVAL '6 hours';
 $$;
 
 -- 6. Atomic Admin report status transition + optional facility publication

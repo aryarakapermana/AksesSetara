@@ -56,6 +56,7 @@ public class RegisterController {
         preferenceCombo.getSelectionModel().select(AccessibilityPreference.WHEELCHAIR);
 
         visiblePasswordField.textProperty().bindBidirectional(passwordField.textProperty());
+        togglePasswordButton.setAccessibleText("Tampilkan kata sandi");
     }
 
     @FXML
@@ -66,6 +67,7 @@ public class RegisterController {
         passwordField.setVisible(!passwordVisible);
         passwordField.setManaged(!passwordVisible);
         togglePasswordButton.setText(passwordVisible ? "◎" : "◉");
+        togglePasswordButton.setAccessibleText(passwordVisible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
     }
 
     @FXML

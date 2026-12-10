@@ -1,7 +1,7 @@
 package com.aksessetara.controller;
 
 import com.aksessetara.enums.AssistanceStatus;
-import com.aksessetara.enums.PublicationStatus;
+import com.aksessetara.enums.DataConfidence;
 import com.aksessetara.model.Facility;
 import com.aksessetara.model.PresencePoint;
 import com.aksessetara.util.DistanceCalculator;
@@ -57,6 +57,7 @@ public class SchematicMapView {
     private boolean showFacilities = true;
     private boolean showPresence = true;
     private boolean moveLocationMode = false;
+    private boolean reduceMotion = false;
 
     private List<Facility> facilities = List.of();
     private List<PresencePoint> presencePoints = List.of();
@@ -141,8 +142,17 @@ public class SchematicMapView {
         pulseTimer.stop();
     }
 
+    public void setReduceMotion(boolean reduceMotion) {
+        this.reduceMotion = reduceMotion;
+        if (reduceMotion) {
+            pulsePhase = 0.0;
+        }
+        updateAnimationState();
+        render();
+    }
+
     private void updateAnimationState() {
-        if (hostPane.isVisible() && hostPane.getScene() != null) {
+        if (!reduceMotion && hostPane.isVisible() && hostPane.getScene() != null) {
             if (pulseTimer.getStatus() != Animation.Status.RUNNING) {
                 pulseTimer.play();
             }
@@ -482,6 +492,20 @@ public class SchematicMapView {
         drawUserPinAndMovePreview(gc, w, h, scale);
         drawHoverTooltip(gc, w, h);
         drawScaleBar(gc, h, scale);
+        drawIllustrationBadge(gc);
+    }
+
+    private void drawIllustrationBadge(GraphicsContext gc) {
+        String label = "Peta Skematik Ilustrasi (bukan GPS)";
+        double tw = computeTextWidth(label, 11.0, true) + 18.0;
+        gc.setFill(Color.rgb(255, 255, 255, 0.92));
+        gc.fillRoundRect(14, 14, tw, 24, 12, 12);
+        gc.setStroke(Color.rgb(0, 16, 91, 0.22));
+        gc.setLineWidth(1.0);
+        gc.strokeRoundRect(14, 14, tw, 24, 12, 12);
+        gc.setFill(Color.web("#00105B"));
+        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 11.0));
+        gc.fillText(label, 23, 30);
     }
 
     private void drawWorldNeighborhoodBlocks(GraphicsContext gc, double w, double h, double scale) {
@@ -654,13 +678,13 @@ public class SchematicMapView {
         if (!showFacilities) {
             return;
         }
-        // Draw pending pins first, then verified/selected pins on top for clear visual hierarchy
+        // Draw partial-data pins first, then verified/selected pins on top for clear visual hierarchy
         List<Facility> ordered = new ArrayList<>(facilities);
         ordered.sort((a, b) -> {
             int pa = (selectedFacilityId != null && selectedFacilityId == a.getFacilityId()) ? 2
-                    : (a.getPublicationStatus() == PublicationStatus.PUBLISHED ? 1 : 0);
+                    : (a.resolveDataConfidence() == DataConfidence.VERIFIED ? 1 : 0);
             int pb = (selectedFacilityId != null && selectedFacilityId == b.getFacilityId()) ? 2
-                    : (b.getPublicationStatus() == PublicationStatus.PUBLISHED ? 1 : 0);
+                    : (b.resolveDataConfidence() == DataConfidence.VERIFIED ? 1 : 0);
             return Integer.compare(pa, pb);
         });
 
@@ -672,7 +696,7 @@ public class SchematicMapView {
             }
             screenFacilityCoords.put(f.getFacilityId(), pt);
 
-            boolean verified = f.getPublicationStatus() == PublicationStatus.PUBLISHED;
+            boolean verified = f.resolveDataConfidence() == DataConfidence.VERIFIED;
             boolean hovered = hoveredFacilityId != null && hoveredFacilityId == f.getFacilityId();
             boolean selected = selectedFacilityId != null && selectedFacilityId == f.getFacilityId();
             double baseScale = verified ? 1.0 : 0.84;
@@ -864,8 +888,7 @@ public class SchematicMapView {
             if (pt != null && fac != null) {
                 double dist = DistanceCalculator.distanceMeters(userLat, userLng, fac.getLatitude(), fac.getLongitude());
                 String title = fac.getFacilityName() != null ? fac.getFacilityName() : "Fasilitas";
-                String statusTag = fac.getPublicationStatus() == PublicationStatus.PUBLISHED
-                        ? "✓ Terverifikasi" : "? Draf";
+                String statusTag = fac.resolveDataConfidence().getBadgeText();
                 String sub = (fac.getCategoryName() != null ? fac.getCategoryName() : "Publik")
                         + " · " + DistanceCalculator.formatDistance(dist) + " · " + statusTag;
                 drawFloatingBubble(gc, title, sub, pt[0], pt[1] - 38, w);

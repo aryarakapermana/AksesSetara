@@ -3,6 +3,8 @@ package com.aksessetara.api;
 import com.aksessetara.enums.AccessibilityPreference;
 import com.aksessetara.enums.AssistanceStatus;
 import com.aksessetara.enums.AvailabilityStatus;
+import com.aksessetara.enums.CoordinateAccuracy;
+import com.aksessetara.enums.DataConfidence;
 import com.aksessetara.enums.PublicationStatus;
 import com.aksessetara.enums.ReportStatus;
 import com.aksessetara.model.AccessibilityFeature;
@@ -92,6 +94,9 @@ public final class JsonUtil {
         f.setLatitude(doubleVal(o, "latitude"));
         f.setLongitude(doubleVal(o, "longitude"));
         f.setPublicationStatus(PublicationStatus.fromString(str(o, "publication_status")));
+        f.setDataConfidence(DataConfidence.fromString(str(o, "data_confidence")));
+        f.setCoordinateAccuracy(CoordinateAccuracy.fromString(str(o, "coordinate_accuracy")));
+        f.setLastVerifiedAt(str(o, "last_verified_at"));
         f.setCreatedAt(str(o, "created_at"));
         f.setUpdatedAt(str(o, "updated_at"));
 

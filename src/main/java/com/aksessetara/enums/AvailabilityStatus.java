@@ -3,7 +3,7 @@ package com.aksessetara.enums;
 public enum AvailabilityStatus {
     AVAILABLE("✓  Tersedia", "Tersedia"),
     UNAVAILABLE("×  Tidak Tersedia", "Tidak Tersedia"),
-    UNKNOWN("—  None", "None");
+    UNKNOWN("?  Belum ada data", "Belum ada data");
 
     private final String badgeText;
     private final String displayLabel;

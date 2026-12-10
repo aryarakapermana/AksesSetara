@@ -199,6 +199,11 @@
     .move-crosshair, .move-crosshair .leaflet-interactive {
       cursor: crosshair !important;
     }
+    #map.reduce-motion .presence-pulse,
+    #map.reduce-motion .user-halo {
+      animation: none !important;
+      opacity: 0.45;
+    }
     @keyframes radarPulse {
       0% { transform: scale(0.78); opacity: 0.9; }
       100% { transform: scale(1.25); opacity: 0.0; }
@@ -306,6 +311,13 @@
       else el.classList.remove("move-crosshair");
     }
 
+    function setReduceMotion(active) {
+      const el = document.getElementById("map");
+      if (!el) return;
+      if (active) el.classList.add("reduce-motion");
+      else el.classList.remove("reduce-motion");
+    }
+
     function setUserLocation(lat, lng) {
       if (!map) return;
       userLayer.clearLayers();
@@ -354,7 +366,7 @@
         const zOffset = isSelected ? 900 : (isVerified ? 450 : 120);
         const marker = L.marker([f.lat, f.lng], { icon: icon, zIndexOffset: zOffset });
 
-        const statusLabel = isVerified ? "✓ Terverifikasi" : "? Menunggu Verifikasi";
+        const statusLabel = f.confidenceLabel || (isVerified ? "✓ Terverifikasi" : "◐ Data Sebagian");
         let tipHtml = '<div class="tip-title">' + escapeHtml(f.name) + '</div>'
                     + '<div class="tip-sub">' + escapeHtml(f.category || "Fasilitas")
                     + ' · ' + escapeHtml(f.distance || "") + ' · ' + statusLabel + '</div>';

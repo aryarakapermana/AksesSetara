@@ -48,6 +48,7 @@ public class LoginController {
     @FXML
     private void initialize() {
         visiblePasswordField.textProperty().bindBidirectional(passwordField.textProperty());
+        togglePasswordButton.setAccessibleText("Tampilkan kata sandi");
     }
 
     @FXML
@@ -58,6 +59,7 @@ public class LoginController {
         passwordField.setVisible(!passwordVisible);
         passwordField.setManaged(!passwordVisible);
         togglePasswordButton.setText(passwordVisible ? "◎" : "◉");
+        togglePasswordButton.setAccessibleText(passwordVisible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
     }
 
     @FXML
@@ -91,7 +93,9 @@ public class LoginController {
     @FXML
     private void handleFillAdminDemo() {
         clearError();
-        emailField.setText("admin@aksessetara.id");
+        emailField.setText(AppContext.getInstance().isCloudMode()
+                ? "admin.aksessetara@gmail.com"
+                : "admin@aksessetara.id");
         passwordField.requestFocus();
     }
 

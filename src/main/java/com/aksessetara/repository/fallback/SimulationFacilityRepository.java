@@ -74,4 +74,9 @@ public class SimulationFacilityRepository implements FacilityRepository {
     public void deleteFeature(long featureId) {
         store.deleteFeature(featureId);
     }
+
+    @Override
+    public boolean isUsingOfflineFallback() {
+        return true;
+    }
 }

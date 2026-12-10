@@ -56,6 +56,7 @@
                         <Label text="Daftar Laporan Audit" styleClass="heading-md"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <ComboBox fx:id="statusFilterCombo" prefWidth="170.0" onAction="#handleFilterReports"
+                                  accessibleText="Saring laporan audit berdasarkan status"
                                   styleClass="input-combo"/>
                     </HBox>
 
@@ -77,8 +78,10 @@
                         <ComboBox fx:id="newTypeCombo" prefWidth="200.0" styleClass="input-combo"/>
                     </HBox>
                     <TextArea fx:id="newDescriptionArea" promptText="Catatan temuan lapangan / hal yang perlu diverifikasi…"
+                              accessibleText="Catatan temuan lapangan untuk laporan audit baru"
                               prefRowCount="2" wrapText="true"/>
-                    <Button fx:id="createReportBtn" text="Tambah Laporan Audit" onAction="#handleCreateReport" styleClass="btn-primary"/>
+                    <Button fx:id="createReportBtn" text="Tambah Laporan Audit" onAction="#handleCreateReport"
+                            accessibleText="Simpan tiket laporan audit baru" styleClass="btn-primary"/>
                 </VBox>
             </VBox>
 

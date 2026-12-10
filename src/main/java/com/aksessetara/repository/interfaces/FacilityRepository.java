@@ -28,4 +28,8 @@ public interface FacilityRepository {
     AccessibilityFeature saveFeature(AccessibilityFeature feature);
 
     void deleteFeature(long featureId);
+
+    default boolean isUsingOfflineFallback() {
+        return false;
+    }
 }

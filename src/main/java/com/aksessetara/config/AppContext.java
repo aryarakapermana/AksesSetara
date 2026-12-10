@@ -19,6 +19,7 @@ import com.aksessetara.repository.supabase.SupabasePresenceRepository;
 import com.aksessetara.repository.supabase.SupabaseReportRepository;
 import com.aksessetara.service.AdminReportService;
 import com.aksessetara.service.AuthService;
+import com.aksessetara.service.DisplayAccessibilityManager;
 import com.aksessetara.service.FacilityService;
 import com.aksessetara.service.MapService;
 import com.aksessetara.service.PreferenceService;
@@ -34,6 +35,7 @@ public final class AppContext {
 
     private final SupabaseConfig supabaseConfig;
     private final SessionManager sessionManager;
+    private final DisplayAccessibilityManager displayAccessibilityManager;
     private final SimulationDataStore simulationDataStore;
     private final AuthRepository authRepository;
     private final FacilityRepository facilityRepository;
@@ -51,7 +53,11 @@ public final class AppContext {
         this.navigator = navigator;
         this.supabaseConfig = new SupabaseConfig();
         this.sessionManager = new SessionManager();
+        this.displayAccessibilityManager = new DisplayAccessibilityManager();
         this.simulationDataStore = new SimulationDataStore();
+        if (this.navigator != null) {
+            this.navigator.setDisplayAccessibilityManager(this.displayAccessibilityManager);
+        }
 
         SimulationFacilityRepository simFac = new SimulationFacilityRepository(simulationDataStore);
         SimulationPresenceRepository simPres = new SimulationPresenceRepository(simulationDataStore);
@@ -95,6 +101,10 @@ public final class AppContext {
 
     public SessionManager getSessionManager() {
         return sessionManager;
+    }
+
+    public DisplayAccessibilityManager getDisplayAccessibilityManager() {
+        return displayAccessibilityManager;
     }
 
     public SimulationDataStore getSimulationDataStore() {

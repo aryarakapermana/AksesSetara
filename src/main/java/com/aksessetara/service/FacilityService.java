@@ -49,6 +49,10 @@ public class FacilityService {
         return AsyncUiRunner.supplyAsync(() -> facilityRepository.findAll(false));
     }
 
+    public boolean isUsingOfflineFallback() {
+        return facilityRepository.isUsingOfflineFallback();
+    }
+
     public CompletableFuture<List<Facility>> getAllFacilitiesAdminAsync() {
         return AsyncUiRunner.supplyAsync(() -> {
             requireAdmin();

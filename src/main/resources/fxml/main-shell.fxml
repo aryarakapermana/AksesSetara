@@ -36,6 +36,7 @@
             <TextField fx:id="globalSearchField"
                        promptText="⌕  Cari fasilitas atau lokasi…"
                        onAction="#handleGlobalSearch"
+                       accessibleText="Pencarian cepat fasilitas atau lokasi"
                        minWidth="200.0" prefWidth="310.0" maxWidth="380.0"
                        HBox.hgrow="SOMETIMES" styleClass="input-field"/>
 
@@ -47,7 +48,8 @@
 
             <Label fx:id="profileChipLabel" text="◉  Nadia Putri" styleClass="field-label"/>
 
-            <Button text="Keluar" onAction="#handleLogout" styleClass="link-action"/>
+            <Button text="Keluar" onAction="#handleLogout" styleClass="link-action"
+                    accessibleText="Keluar dari akun AksesSetara"/>
         </HBox>
     </top>
 
@@ -60,18 +62,23 @@
             <Label fx:id="sidebarSectionLabel" text="RUANG BERSAMA" styleClass="sidebar-section-label"/>
 
             <Button fx:id="navMapsButton" text="⌖  Peta Aksesibilitas" onAction="#handleOpenMaps"
+                    accessibleText="Buka halaman Peta Aksesibilitas"
                     maxWidth="1.7976931348623157E308" styleClass="nav-item-active"/>
             <Button fx:id="navCatalogButton" text="▦  Katalog Fasilitas" onAction="#handleOpenCatalog"
+                    accessibleText="Buka halaman Katalog Fasilitas"
                     maxWidth="1.7976931348623157E308" styleClass="nav-item"/>
             <Button fx:id="navPrefsButton" text="☷  Preferensi Akses" onAction="#handleOpenPreferences"
+                    accessibleText="Buka halaman Preferensi Akses dan Tampilan"
                     maxWidth="1.7976931348623157E308" styleClass="nav-item"/>
 
             <VBox fx:id="adminNavGroup" spacing="10.0" visible="false" managed="false">
                 <Button fx:id="navAdminFacilitiesButton" text="⚙  Kelola Fasilitas"
                         onAction="#handleOpenAdminFacilities"
+                        accessibleText="Buka halaman Kelola Fasilitas Admin"
                         maxWidth="1.7976931348623157E308" styleClass="nav-item"/>
                 <Button fx:id="navAdminReportsButton" text="▤  Laporan &amp; Audit"
                         onAction="#handleOpenAdminReports"
+                        accessibleText="Buka halaman Laporan dan Audit Lapangan Admin"
                         maxWidth="1.7976931348623157E308" styleClass="nav-item"/>
             </VBox>
 

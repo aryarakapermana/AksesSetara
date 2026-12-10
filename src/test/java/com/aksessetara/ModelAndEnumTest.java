@@ -4,6 +4,8 @@ import com.aksessetara.config.AppConfig;
 import com.aksessetara.enums.AccessibilityPreference;
 import com.aksessetara.enums.AssistanceStatus;
 import com.aksessetara.enums.AvailabilityStatus;
+import com.aksessetara.enums.CoordinateAccuracy;
+import com.aksessetara.enums.DataConfidence;
 import com.aksessetara.enums.PublicationStatus;
 import com.aksessetara.enums.ReportStatus;
 import com.aksessetara.enums.UserRole;
@@ -12,10 +14,13 @@ import com.aksessetara.model.FacilityAccessibility;
 import com.aksessetara.model.PresencePoint;
 import com.aksessetara.model.Report;
 import com.aksessetara.model.User;
+import com.aksessetara.service.DisplayAccessibilityManager;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+import java.util.prefs.Preferences;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -37,8 +42,10 @@ class ModelAndEnumTest {
         assertEquals(UserRole.ADMIN, UserRole.fromString(" admin "));
         assertEquals(AvailabilityStatus.UNKNOWN, AvailabilityStatus.fromString("invalid"));
         assertEquals(AvailabilityStatus.UNKNOWN, AvailabilityStatus.fromString("none"));
-        assertEquals("None", AvailabilityStatus.UNKNOWN.getDisplayLabel());
+        assertEquals("Belum ada data", AvailabilityStatus.UNKNOWN.getDisplayLabel());
         assertEquals(AvailabilityStatus.AVAILABLE, AvailabilityStatus.fromString("AVAILABLE"));
+        assertEquals(CoordinateAccuracy.APPROX_CITY, CoordinateAccuracy.fromString("approx_city"));
+        assertEquals(DataConfidence.PARTIAL, DataConfidence.fromString("PARTIAL"));
         assertEquals(PublicationStatus.PENDING, PublicationStatus.fromString(""));
         assertEquals(AssistanceStatus.NEEDS_ASSISTANCE, AssistanceStatus.fromString("needs_assistance"));
         assertEquals(ReportStatus.SUBMITTED, ReportStatus.fromString(null));
@@ -72,8 +79,30 @@ class ModelAndEnumTest {
         assertEquals(2, facility.getAccessibilityItems().size());
         assertTrue(facility.hasAvailableFeature("RAMP"));
         assertFalse(facility.hasAvailableFeature("BRAILLE"));
+        assertEquals(DataConfidence.PARTIAL, facility.resolveDataConfidence());
+        assertTrue(facility.matchesPreference(AccessibilityPreference.WHEELCHAIR));
+        assertFalse(facility.matchesPreference(AccessibilityPreference.LOW_VISION));
         assertEquals("", facility.getAccessibilityItems().get(1).getNotes());
         assertThrows(UnsupportedOperationException.class, () -> facility.getAccessibilityItems().clear());
+    }
+
+    @Test
+    void displayAccessibilityManagerPersistsWcagSettings() throws Exception {
+        Preferences prefs = Preferences.userRoot().node("com/aksessetara/test/display/" + UUID.randomUUID());
+        try {
+            DisplayAccessibilityManager manager = new DisplayAccessibilityManager(prefs);
+            assertEquals(DisplayAccessibilityManager.SCALE_STANDARD, manager.getTextScale());
+            assertFalse(manager.isHighContrast());
+            assertFalse(manager.isReduceMotion());
+
+            manager.updateSettings(150, true, true);
+            DisplayAccessibilityManager reloaded = new DisplayAccessibilityManager(prefs);
+            assertEquals(DisplayAccessibilityManager.SCALE_XLARGE, reloaded.getTextScale());
+            assertTrue(reloaded.isHighContrast());
+            assertTrue(reloaded.isReduceMotion());
+        } finally {
+            prefs.removeNode();
+        }
     }
 
     @Test

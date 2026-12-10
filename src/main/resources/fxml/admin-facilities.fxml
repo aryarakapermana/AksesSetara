@@ -93,11 +93,14 @@
 
                 <HBox spacing="10.0" alignment="CENTER_LEFT">
                     <TextField fx:id="adminSearchField" promptText="⌕  Cari nama fasilitas atau kota…"
+                               accessibleText="Cari nama fasilitas atau kota di tabel admin"
                                onKeyReleased="#handleFilterFacilities"
                                HBox.hgrow="ALWAYS" styleClass="input-field"/>
                     <ComboBox fx:id="adminStatusFilterCombo" prefWidth="165.0"
+                              accessibleText="Saring fasilitas berdasarkan status publikasi"
                               onAction="#handleFilterFacilities" styleClass="input-combo"/>
                     <Button fx:id="sortButton" text="Urutkan: Nama  ↓" onAction="#handleToggleSort"
+                            accessibleText="Ubah urutan daftar fasilitas"
                             styleClass="btn-secondary"/>
                 </HBox>
 
@@ -113,11 +116,15 @@
                 <HBox alignment="CENTER_LEFT" spacing="10.0">
                     <Label fx:id="paginationInfoLabel" text="0 fasilitas" styleClass="caption-text"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Button text="Ubah Terpilih" onAction="#handleEditSelectedFacility" styleClass="btn-secondary"/>
-                    <Button text="Hapus" onAction="#handleDeleteSelectedFacility" styleClass="btn-secondary"/>
-                    <Button text="‹" onAction="#handlePrevPage" styleClass="btn-secondary"/>
+                    <Button text="Ubah Terpilih" onAction="#handleEditSelectedFacility"
+                            accessibleText="Ubah fasilitas yang dipilih" styleClass="btn-secondary"/>
+                    <Button text="Hapus" onAction="#handleDeleteSelectedFacility"
+                            accessibleText="Hapus fasilitas yang dipilih" styleClass="btn-secondary"/>
+                    <Button text="‹" onAction="#handlePrevPage"
+                            accessibleText="Halaman daftar fasilitas sebelumnya" styleClass="btn-secondary"/>
                     <Label fx:id="pageNumberLabel" text="1" styleClass="field-label"/>
-                    <Button text="›" onAction="#handleNextPage" styleClass="btn-secondary"/>
+                    <Button text="›" onAction="#handleNextPage"
+                            accessibleText="Halaman daftar fasilitas berikutnya" styleClass="btn-secondary"/>
                 </HBox>
             </VBox>
 

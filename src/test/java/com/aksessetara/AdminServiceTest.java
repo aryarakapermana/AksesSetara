@@ -48,7 +48,7 @@ class AdminServiceTest {
 
     @Test
     void memberCannotAccessAdminReports() {
-        authService.register("Member Uji", "member-uji@example.com", "123456", AccessibilityPreference.WHEELCHAIR);
+        authService.register("Member Uji", "member-uji@example.com", "rahasia123", AccessibilityPreference.WHEELCHAIR);
         CompletionException ex = assertThrows(CompletionException.class,
                 () -> adminReportService.getAllReportsAsync().join());
         assertInstanceOf(SecurityException.class, ex.getCause());
@@ -71,7 +71,7 @@ class AdminServiceTest {
     @Test
     void memberCannotMutateFacilitiesAndAdminValidatesCoordinatesAndFeatureCode() {
         FacilityService facilityService = new FacilityService(new SimulationFacilityRepository(store), sessionManager);
-        authService.register("Member Uji", "member-fac@example.com", "123456", AccessibilityPreference.WHEELCHAIR);
+        authService.register("Member Uji", "member-fac@example.com", "rahasia123", AccessibilityPreference.WHEELCHAIR);
 
         Facility sample = new Facility();
         sample.setFacilityName("Halte Uji");

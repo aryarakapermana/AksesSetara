@@ -2,6 +2,8 @@ package com.aksessetara.controller;
 
 import com.aksessetara.config.AppContext;
 import com.aksessetara.enums.AvailabilityStatus;
+import com.aksessetara.enums.CoordinateAccuracy;
+import com.aksessetara.enums.DataConfidence;
 import com.aksessetara.model.Facility;
 import com.aksessetara.model.FacilityAccessibility;
 import com.aksessetara.service.MapService;
@@ -9,6 +11,7 @@ import com.aksessetara.util.DistanceCalculator;
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -19,33 +22,23 @@ import javafx.scene.paint.Color;
 import java.util.Locale;
 
 /**
- * Controller for 05-Facility-Detail: displays full accessibility checklist, mini-map preview, and navigation action.
+ * Controller for 05-Facility-Detail: displays full accessibility checklist, data freshness,
+ * coordinate accuracy, mini-map preview, and safe routing disclaimer.
  */
 public class FacilityDetailController {
 
-    @FXML
-    private Label facilityTitleLabel;
-
-    @FXML
-    private Label breadcrumbLabel;
-
-    @FXML
-    private Label addressLabel;
-
-    @FXML
-    private Label phoneLabel;
-
-    @FXML
-    private Label descriptionLabel;
-
-    @FXML
-    private VBox checklistContainer;
-
-    @FXML
-    private Canvas miniMapCanvas;
-
-    @FXML
-    private Label coordinatesLabel;
+    @FXML private Label facilityTitleLabel;
+    @FXML private Label confidenceBadgeLabel;
+    @FXML private Label lastVerifiedLabel;
+    @FXML private Label breadcrumbLabel;
+    @FXML private Label addressLabel;
+    @FXML private Label phoneLabel;
+    @FXML private Label descriptionLabel;
+    @FXML private VBox checklistContainer;
+    @FXML private Canvas miniMapCanvas;
+    @FXML private Label coordinatesLabel;
+    @FXML private Label coordinateAccuracyLabel;
+    @FXML private Button openInMapButton;
 
     private MainShellController mainShellController;
     private Facility facility;
@@ -66,6 +59,20 @@ public class FacilityDetailController {
                 facility.getLatitude(), facility.getLongitude());
 
         facilityTitleLabel.setText(facility.getFacilityName() != null ? facility.getFacilityName() : "Tanpa nama");
+
+        DataConfidence confidence = facility.resolveDataConfidence();
+        int totalItems = Math.max(1, facility.getAccessibilityItems().size());
+        int confirmed = facility.getConfirmedFeatureCount();
+        if (confidenceBadgeLabel != null) {
+            confidenceBadgeLabel.setText(confidence.getBadgeText() + " (" + confirmed + "/" + totalItems + " fitur)");
+            confidenceBadgeLabel.getStyleClass().removeAll("badge-available", "badge-partial", "badge-unknown");
+            confidenceBadgeLabel.getStyleClass().add(confidence == DataConfidence.VERIFIED ? "badge-available"
+                    : (confidence == DataConfidence.PARTIAL ? "badge-partial" : "badge-unknown"));
+        }
+        if (lastVerifiedLabel != null) {
+            lastVerifiedLabel.setText(facility.getFormattedLastVerified());
+        }
+
         String categoryText = facility.getCategoryName() != null && !facility.getCategoryName().isBlank()
                 ? facility.getCategoryName() : "Fasilitas";
         String cityText = facility.getCity() != null && !facility.getCity().isBlank()
@@ -80,6 +87,18 @@ public class FacilityDetailController {
         coordinatesLabel.setText(String.format(Locale.US, "⌖  %.4f, %.4f",
                 facility.getLatitude(), facility.getLongitude()));
 
+        CoordinateAccuracy accuracy = facility.getCoordinateAccuracy();
+        if (coordinateAccuracyLabel != null) {
+            coordinateAccuracyLabel.setText(accuracy.getBadgeText());
+        }
+        if (openInMapButton != null) {
+            boolean approx = accuracy == CoordinateAccuracy.APPROX_CITY;
+            openInMapButton.setDisable(approx);
+            openInMapButton.setText(approx
+                    ? "Rute dinonaktifkan (koordinat perkiraan)"
+                    : "Buka di Peta & Navigasi");
+        }
+
         renderChecklist(facility);
         drawMiniMap();
     }
@@ -87,7 +106,7 @@ public class FacilityDetailController {
     private void renderChecklist(Facility facility) {
         checklistContainer.getChildren().clear();
         if (facility.getAccessibilityItems() == null || facility.getAccessibilityItems().isEmpty()) {
-            Label empty = new Label("Belum ada data fitur aksesibilitas yang diverifikasi untuk fasilitas ini.");
+            Label empty = new Label("Belum ada data fitur aksesibilitas untuk fasilitas ini.");
             empty.getStyleClass().add("caption-text");
             empty.setWrapText(true);
             checklistContainer.getChildren().add(empty);
@@ -97,13 +116,15 @@ public class FacilityDetailController {
             HBox row = new HBox(12.0);
             row.setStyle("-fx-padding: 6 0; -fx-border-color: transparent transparent rgba(0,16,91,0.08) transparent;");
 
-            Label featureName = new Label(item.getFeatureName() != null ? item.getFeatureName() : "-");
+            String featName = item.getFeatureName() != null ? item.getFeatureName() : "-";
+            Label featureName = new Label(featName);
             featureName.getStyleClass().add("body-text");
-            featureName.setPrefWidth(170.0);
+            featureName.setPrefWidth(185.0);
 
             AvailabilityStatus status = item.getAvailability() != null
                     ? item.getAvailability() : AvailabilityStatus.UNKNOWN;
             Label badge = new Label(status.getBadgeText());
+            badge.setAccessibleText(featName + ": " + status.getDisplayLabel());
             if (status == AvailabilityStatus.AVAILABLE) {
                 badge.getStyleClass().add("badge-available");
             } else if (status == AvailabilityStatus.UNAVAILABLE) {
@@ -116,7 +137,8 @@ public class FacilityDetailController {
             HBox.setHgrow(spacer, Priority.ALWAYS);
 
             String rawNotes = item.getNotes() != null ? item.getNotes().trim() : "";
-            String displayNotes = (status == AvailabilityStatus.UNKNOWN && "none".equalsIgnoreCase(rawNotes))
+            String displayNotes = (status == AvailabilityStatus.UNKNOWN
+                    && ("none".equalsIgnoreCase(rawNotes) || rawNotes.toLowerCase(Locale.ROOT).startsWith("belum")))
                     ? "" : rawNotes;
             Label notes = new Label(displayNotes);
             notes.getStyleClass().add("caption-text");

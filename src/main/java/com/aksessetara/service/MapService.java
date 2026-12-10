@@ -26,7 +26,8 @@ public class MapService {
     public record MapSnapshot(List<Facility> facilities,
                               List<PresencePoint> presencePoints,
                               Facility nearestFacility,
-                              double nearestDistanceMeters) {
+                              double nearestDistanceMeters,
+                              boolean offlineFallback) {
     }
 
     public static final Map<String, double[]> CITY_PRESETS = createCityPresets();
@@ -128,7 +129,7 @@ public class MapService {
             double nearestDist = nearest != null
                     ? DistanceCalculator.distanceMeters(originLat, originLng, nearest.getLatitude(), nearest.getLongitude())
                     : 0.0;
-            return new MapSnapshot(sorted, presences, nearest, nearestDist);
+            return new MapSnapshot(sorted, presences, nearest, nearestDist, facilityRepository.isUsingOfflineFallback());
         });
     }
 

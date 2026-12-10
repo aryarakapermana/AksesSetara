@@ -56,7 +56,8 @@
 
                     <VBox spacing="6.0">
                         <Label text="Email" styleClass="field-label"/>
-                        <TextField fx:id="emailField" promptText="nadia@email.com" styleClass="input-field"/>
+                        <TextField fx:id="emailField" promptText="nadia@email.com" styleClass="input-field"
+                                   accessibleText="Kolom alamat email"/>
                     </VBox>
 
                     <VBox spacing="6.0">
@@ -64,11 +65,13 @@
                         <HBox styleClass="password-container" alignment="CENTER_LEFT">
                             <StackPane HBox.hgrow="ALWAYS">
                                 <PasswordField fx:id="passwordField" promptText="Masukkan kata sandi"
-                                               styleClass="password-inner"/>
+                                               styleClass="password-inner" accessibleText="Kolom kata sandi"/>
                                 <TextField fx:id="visiblePasswordField" promptText="Masukkan kata sandi"
-                                           styleClass="password-inner" visible="false" managed="false"/>
+                                           styleClass="password-inner" accessibleText="Kolom kata sandi terlihat"
+                                           visible="false" managed="false"/>
                             </StackPane>
                             <Button fx:id="togglePasswordButton" text="◉" onAction="#handleTogglePassword"
+                                    accessibleText="Tampilkan atau sembunyikan kata sandi"
                                     styleClass="btn-icon-ghost"/>
                         </HBox>
                     </VBox>

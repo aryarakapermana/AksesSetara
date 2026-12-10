@@ -17,34 +17,75 @@
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.aksessetara.controller.FacilityCatalogController"
       styleClass="page-cream"
-      spacing="16.0">
+      spacing="14.0">
     <padding>
         <Insets top="24.0" right="28.0" bottom="18.0" left="28.0"/>
     </padding>
 
     <VBox spacing="3.0">
-        <Label text="Temukan fasilitas yang sesuai." styleClass="heading-xl"/>
-        <Label text="Informasi akses yang jelas untuk merencanakan perjalanan Anda." styleClass="body-text"/>
+        <Label text="Temukan fasilitas yang sesuai." styleClass="heading-xl" wrapText="true"/>
+        <Label text="Hanya fasilitas dengan bukti data aksesibilitas yang ditampilkan agar informasi lebih dapat diandalkan."
+               styleClass="body-text" wrapText="true"/>
     </VBox>
+
+    <!-- Offline Demo Mode Banner -->
+    <HBox fx:id="offlineBanner" styleClass="offline-banner" alignment="CENTER_LEFT" spacing="12.0"
+          visible="false" managed="false">
+        <Label text="⚠  Mode demo luring: tidak terhubung ke server Supabase. Data yang tampil adalah data simulasi."
+               styleClass="offline-banner-text" wrapText="true" HBox.hgrow="ALWAYS"/>
+        <Button text="Coba Hubungkan" onAction="#handleRetryLoad" styleClass="btn-secondary"
+                accessibleText="Coba hubungkan ulang ke server Supabase"/>
+    </HBox>
+
+    <!-- Active Accessibility Profile Indicator -->
+    <HBox fx:id="profileMatchBanner" styleClass="preference-match-banner" alignment="CENTER_LEFT" spacing="10.0">
+        <Label fx:id="profileMatchLabel" text="★  Profil aktif: Pengguna kursi roda" styleClass="caption-text"
+               wrapText="true" HBox.hgrow="ALWAYS"/>
+        <Label fx:id="countLabel" text="0 fasilitas" styleClass="field-label"/>
+    </HBox>
 
     <!-- Filter Controls -->
     <VBox spacing="10.0">
         <HBox spacing="12.0" alignment="CENTER_LEFT">
-            <TextField fx:id="searchField" promptText="⌕  Cari nama fasilitas…"
+            <TextField fx:id="searchField" promptText="⌕  Cari nama fasilitas atau kota…"
+                       accessibleText="Cari nama fasilitas atau alamat di katalog"
                        onKeyReleased="#handleFilterChanged"
                        HBox.hgrow="ALWAYS" styleClass="input-field"/>
-            <ComboBox fx:id="categoryCombo" prefWidth="230.0" onAction="#handleFilterChanged" styleClass="input-combo"/>
-            <ComboBox fx:id="cityCombo" prefWidth="220.0" onAction="#handleFilterChanged" styleClass="input-combo"/>
+            <ComboBox fx:id="categoryCombo" prefWidth="220.0" onAction="#handleFilterChanged"
+                      accessibleText="Saring berdasarkan kategori fasilitas" styleClass="input-combo"/>
+            <ComboBox fx:id="cityCombo" prefWidth="210.0" onAction="#handleFilterChanged"
+                      accessibleText="Saring berdasarkan kota" styleClass="input-combo"/>
         </HBox>
 
-        <HBox spacing="10.0" alignment="CENTER_LEFT">
-            <ToggleButton fx:id="chipRamp" text="+  Jalur Landai (Ramp)" onAction="#handleFilterChanged" styleClass="chip-toggle"/>
-            <ToggleButton fx:id="chipLift" text="+  Lift" onAction="#handleFilterChanged" styleClass="chip-toggle"/>
-            <ToggleButton fx:id="chipToilet" text="+  Toilet Aksesibel" onAction="#handleFilterChanged" styleClass="chip-toggle"/>
-            <ToggleButton fx:id="chipGuiding" text="+  Ubin Pemandu" onAction="#handleFilterChanged" styleClass="chip-toggle"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Label fx:id="countLabel" text="0 fasilitas" styleClass="caption-text"/>
-        </HBox>
+        <FlowPane hgap="8.0" vgap="8.0" alignment="CENTER_LEFT">
+            <ToggleButton fx:id="chipMatchPreference" text="★  Sesuai Preferensi Saya"
+                          accessibleText="Saring fasilitas yang sesuai profil aksesibilitas saya"
+                          onAction="#handleFilterChanged" styleClass="chip-toggle"/>
+            <ToggleButton fx:id="chipRamp" text="+  Jalur Landai (Ramp)"
+                          accessibleText="Saring fasilitas yang memiliki jalur landai atau ramp"
+                          onAction="#handleFilterChanged" styleClass="chip-toggle"/>
+            <ToggleButton fx:id="chipLift" text="+  Lift"
+                          accessibleText="Saring fasilitas yang memiliki lift"
+                          onAction="#handleFilterChanged" styleClass="chip-toggle"/>
+            <ToggleButton fx:id="chipToilet" text="+  Toilet Aksesibel"
+                          accessibleText="Saring fasilitas yang memiliki toilet aksesibel"
+                          onAction="#handleFilterChanged" styleClass="chip-toggle"/>
+            <ToggleButton fx:id="chipGuiding" text="+  Ubin Pemandu"
+                          accessibleText="Saring fasilitas yang memiliki ubin pemandu tunanetra"
+                          onAction="#handleFilterChanged" styleClass="chip-toggle"/>
+            <ToggleButton fx:id="chipBraille" text="+  Braille"
+                          accessibleText="Saring fasilitas yang memiliki informasi huruf Braille"
+                          onAction="#handleFilterChanged" styleClass="chip-toggle"/>
+            <ToggleButton fx:id="chipBisindo" text="+  BISINDO"
+                          accessibleText="Saring fasilitas yang memiliki layanan bahasa isyarat BISINDO"
+                          onAction="#handleFilterChanged" styleClass="chip-toggle"/>
+            <ToggleButton fx:id="chipAudioLoop" text="+  Loop Pendengaran"
+                          accessibleText="Saring fasilitas yang memiliki loop pendengaran"
+                          onAction="#handleFilterChanged" styleClass="chip-toggle"/>
+            <ToggleButton fx:id="chipRuangSela" text="+  Ruang Sela"
+                          accessibleText="Saring fasilitas yang memiliki Ruang Sela atau ruang tenang"
+                          onAction="#handleFilterChanged" styleClass="chip-toggle"/>
+        </FlowPane>
     </VBox>
 
     <!-- Grid / Empty / Loading States -->
@@ -66,7 +107,8 @@
             <Label text="⌕" style="-fx-font-size: 32px; -fx-text-fill: #6061B6;"/>
             <Label text="Fasilitas tidak ditemukan" styleClass="heading-xl"/>
             <Label text="Coba ubah kata kunci atau penyaring aksesibilitas Anda." styleClass="body-text" wrapText="true"/>
-            <Button text="Atur ulang semua penyaring" onAction="#handleResetFilters" styleClass="btn-primary"/>
+            <Button text="Atur ulang semua penyaring" onAction="#handleResetFilters"
+                    accessibleText="Atur ulang semua penyaring katalog" styleClass="btn-primary"/>
         </VBox>
 
         <VBox fx:id="loadingBox" styleClass="card-surface" alignment="CENTER" spacing="10.0"
@@ -85,7 +127,8 @@
             <Label text="×" style="-fx-font-size: 28px; -fx-text-fill: #7A1C1C; -fx-font-weight: bold;"/>
             <Label text="Gagal memuat katalog fasilitas" styleClass="heading-xl"/>
             <Label fx:id="errorStateMessage" text="Periksa koneksi Anda lalu coba muat ulang." styleClass="body-text" wrapText="true"/>
-            <Button text="Muat ulang" onAction="#handleRetryLoad" styleClass="btn-primary"/>
+            <Button text="Muat ulang" onAction="#handleRetryLoad"
+                    accessibleText="Muat ulang katalog fasilitas" styleClass="btn-primary"/>
         </VBox>
     </StackPane>
 </VBox>

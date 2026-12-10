@@ -26,6 +26,7 @@ public class SupabaseFacilityRepository implements FacilityRepository {
     private final SupabaseHttpClient http;
     private final SessionManager sessionManager;
     private final SimulationFacilityRepository fallback;
+    private volatile boolean offlineFallbackActive;
 
     public SupabaseFacilityRepository(SupabaseHttpClient http,
                                       SessionManager sessionManager,
@@ -59,8 +60,10 @@ public class SupabaseFacilityRepository implements FacilityRepository {
                     + "facility_accessibility(feature_id,availability,notes,accessibility_features(feature_code,feature_name))"
                     + filter;
             String resp = getWithPublicFallback(path, true);
+            offlineFallbackActive = false;
             return JsonUtil.parseFacilities(resp);
         } catch (ApiException e) {
+            offlineFallbackActive = true;
             return fallback.findAll(includeUnpublished);
         }
     }
@@ -91,6 +94,8 @@ public class SupabaseFacilityRepository implements FacilityRepository {
         body.put("latitude", facility.getLatitude());
         body.put("longitude", facility.getLongitude());
         body.put("publication_status", facility.getPublicationStatus().name());
+        body.put("data_confidence", facility.resolveDataConfidence().name());
+        body.put("coordinate_accuracy", facility.getCoordinateAccuracy().name());
 
         String resp;
         if (facility.getFacilityId() <= 0) {
@@ -181,5 +186,10 @@ public class SupabaseFacilityRepository implements FacilityRepository {
     @Override
     public void deleteFeature(long featureId) {
         http.delete("/rest/v1/accessibility_features?feature_id=eq." + featureId, token());
+    }
+
+    @Override
+    public boolean isUsingOfflineFallback() {
+        return offlineFallbackActive;
     }
 }

@@ -1,10 +1,14 @@
 package com.aksessetara.controller;
 
 import com.aksessetara.config.AppContext;
+import com.aksessetara.enums.AccessibilityPreference;
 import com.aksessetara.enums.AvailabilityStatus;
+import com.aksessetara.enums.DataConfidence;
 import com.aksessetara.model.Facility;
 import com.aksessetara.model.FacilityAccessibility;
 import com.aksessetara.model.FacilityCategory;
+import com.aksessetara.model.User;
+import com.aksessetara.model.UserSession;
 import com.aksessetara.service.FacilityService;
 import com.aksessetara.service.MapService;
 import com.aksessetara.util.AsyncUiRunner;
@@ -25,66 +29,62 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * Controller for 04-Facility-Catalog: responsive card grid, search, category/city/feature filters, and empty state.
+ * Controller for 04-Facility-Catalog: keyboard-accessible card grid, 8-feature filters,
+ * user accessibility preference matching, and offline fallback disclosure.
  */
 public class FacilityCatalogController {
 
-    @FXML
-    private TextField searchField;
+    @FXML private TextField searchField;
+    @FXML private ComboBox<String> categoryCombo;
+    @FXML private ComboBox<String> cityCombo;
 
-    @FXML
-    private ComboBox<String> categoryCombo;
+    @FXML private ToggleButton chipMatchPreference;
+    @FXML private ToggleButton chipRamp;
+    @FXML private ToggleButton chipLift;
+    @FXML private ToggleButton chipToilet;
+    @FXML private ToggleButton chipGuiding;
+    @FXML private ToggleButton chipBraille;
+    @FXML private ToggleButton chipBisindo;
+    @FXML private ToggleButton chipAudioLoop;
+    @FXML private ToggleButton chipRuangSela;
 
-    @FXML
-    private ComboBox<String> cityCombo;
-
-    @FXML
-    private ToggleButton chipRamp;
-
-    @FXML
-    private ToggleButton chipLift;
-
-    @FXML
-    private ToggleButton chipToilet;
-
-    @FXML
-    private ToggleButton chipGuiding;
-
-    @FXML
-    private Label countLabel;
-
-    @FXML
-    private ScrollPane gridScroll;
-
-    @FXML
-    private FlowPane cardsFlowPane;
-
-    @FXML
-    private VBox emptyStateBox;
-
-    @FXML
-    private VBox loadingBox;
-
-    @FXML
-    private VBox errorStateBox;
-
-    @FXML
-    private Label errorStateMessage;
+    @FXML private HBox offlineBanner;
+    @FXML private HBox profileMatchBanner;
+    @FXML private Label profileMatchLabel;
+    @FXML private Label countLabel;
+    @FXML private ScrollPane gridScroll;
+    @FXML private FlowPane cardsFlowPane;
+    @FXML private VBox emptyStateBox;
+    @FXML private VBox loadingBox;
+    @FXML private VBox errorStateBox;
+    @FXML private Label errorStateMessage;
 
     private FacilityService facilityService;
     private MapService mapService;
     private MainShellController mainShellController;
+    private AccessibilityPreference userPreference = AccessibilityPreference.WHEELCHAIR;
     private List<Facility> allFacilities = List.of();
 
     @FXML
     private void initialize() {
-        this.facilityService = AppContext.getInstance().getFacilityService();
-        this.mapService = AppContext.getInstance().getMapService();
+        AppContext context = AppContext.getInstance();
+        this.facilityService = context.getFacilityService();
+        this.mapService = context.getMapService();
+        this.userPreference = context.getAuthService().getCurrentSession()
+                .map(UserSession::getUser)
+                .map(User::getAccessibilityPreference)
+                .orElse(AccessibilityPreference.WHEELCHAIR);
+
+        if (profileMatchLabel != null) {
+            profileMatchLabel.setText("★  Profil aktif: " + userPreference.getLabel()
+                    + " · Prioritas: " + userPreference.getRecommendedFeatureSummary());
+        }
 
         List<String> cities = new ArrayList<>();
         cities.add("Semua kota");
@@ -133,6 +133,11 @@ public class FacilityCatalogController {
         facilityService.getPublishedFacilitiesAsync()
                 .whenComplete((facilities, error) -> AsyncUiRunner.runOnUi(() -> {
                     setLoading(false);
+                    boolean isOffline = facilityService.isUsingOfflineFallback();
+                    if (offlineBanner != null) {
+                        offlineBanner.setVisible(isOffline);
+                        offlineBanner.setManaged(isOffline);
+                    }
                     if (error != null || facilities == null) {
                         Throwable cause = error != null && error.getCause() != null ? error.getCause() : error;
                         String msg = cause != null && cause.getMessage() != null
@@ -153,16 +158,36 @@ public class FacilityCatalogController {
         if (chipLift.isSelected()) requiredFeatures.add("LIFT");
         if (chipToilet.isSelected()) requiredFeatures.add("ACCESSIBLE_TOILET");
         if (chipGuiding.isSelected()) requiredFeatures.add("GUIDING_BLOCK");
+        if (chipBraille != null && chipBraille.isSelected()) requiredFeatures.add("BRAILLE");
+        if (chipBisindo != null && chipBisindo.isSelected()) requiredFeatures.add("BISINDO");
+        if (chipAudioLoop != null && chipAudioLoop.isSelected()) requiredFeatures.add("AUDIO_LOOP");
+        if (chipRuangSela != null && chipRuangSela.isSelected()) requiredFeatures.add("RUANG_SELA");
 
+        double uLat = mapService.getUserLatitude();
+        double uLng = mapService.getUserLongitude();
         List<Facility> filtered = facilityService.filterAndSortByDistance(
                 allFacilities,
                 searchField.getText(),
                 categoryCombo.getValue(),
                 cityCombo.getValue(),
                 requiredFeatures,
-                mapService.getUserLatitude(),
-                mapService.getUserLongitude()
+                uLat,
+                uLng
         );
+
+        if (chipMatchPreference != null && chipMatchPreference.isSelected()) {
+            filtered = filtered.stream()
+                    .filter(f -> f.matchesPreference(userPreference))
+                    .toList();
+        } else if (userPreference != AccessibilityPreference.COMPANION) {
+            // Prioritize profile-matching facilities while preserving distance ordering within each group
+            filtered = filtered.stream()
+                    .sorted(Comparator
+                            .comparing((Facility f) -> !f.matchesPreference(userPreference))
+                            .thenComparingDouble(f -> DistanceCalculator.distanceMeters(
+                                    uLat, uLng, f.getLatitude(), f.getLongitude())))
+                    .toList();
+        }
 
         countLabel.setText(filtered.size() + " fasilitas");
         renderCards(filtered);
@@ -173,10 +198,15 @@ public class FacilityCatalogController {
         searchField.clear();
         categoryCombo.getSelectionModel().selectFirst();
         cityCombo.getSelectionModel().selectFirst();
+        if (chipMatchPreference != null) chipMatchPreference.setSelected(false);
         chipRamp.setSelected(false);
         chipLift.setSelected(false);
         chipToilet.setSelected(false);
         chipGuiding.setSelected(false);
+        if (chipBraille != null) chipBraille.setSelected(false);
+        if (chipBisindo != null) chipBisindo.setSelected(false);
+        if (chipAudioLoop != null) chipAudioLoop.setSelected(false);
+        if (chipRuangSela != null) chipRuangSela.setSelected(false);
         handleFilterChanged();
     }
 
@@ -193,36 +223,47 @@ public class FacilityCatalogController {
         }
     }
 
-    private VBox buildFacilityCard(Facility facility) {
-        VBox card = new VBox(10.0);
-        card.getStyleClass().addAll("card-surface", "card-interactive");
-        card.setPrefWidth(308.0);
-        card.setPadding(new Insets(18.0));
-        card.setOnMouseClicked(e -> {
-            if (mainShellController != null) {
-                mainShellController.openFacilityDetail(facility);
-            }
-        });
+    private Button buildFacilityCard(Facility facility) {
+        VBox content = new VBox(10.0);
+        content.getStyleClass().addAll("card-surface", "card-interactive");
+        content.setPrefWidth(308.0);
+        content.setPadding(new Insets(18.0));
 
         double dist = DistanceCalculator.distanceMeters(
                 mapService.getUserLatitude(), mapService.getUserLongitude(),
                 facility.getLatitude(), facility.getLongitude());
+        String distText = DistanceCalculator.formatDistance(dist);
 
         HBox topRow = new HBox(8.0);
-        Label catBadge = new Label(facility.getCategoryName() != null ? facility.getCategoryName() : "Fasilitas");
+        String catName = facility.getCategoryName() != null ? facility.getCategoryName() : "Fasilitas";
+        Label catBadge = new Label(catName);
         catBadge.getStyleClass().add("badge-session");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        Label distLabel = new Label(DistanceCalculator.formatDistance(dist));
+        Label distLabel = new Label(distText);
         distLabel.getStyleClass().add("caption-text");
         topRow.getChildren().addAll(catBadge, spacer, distLabel);
 
-        Label titleLabel = new Label(facility.getFacilityName() != null ? facility.getFacilityName() : "Tanpa nama");
+        String facName = facility.getFacilityName() != null ? facility.getFacilityName() : "Tanpa nama";
+        Label titleLabel = new Label(facName);
         titleLabel.getStyleClass().add("heading-md");
         titleLabel.setWrapText(true);
 
-        Label cityLabel = new Label(facility.getCity() != null ? facility.getCity() : "");
+        HBox metaRow = new HBox(8.0);
+        String cityText = facility.getCity() != null ? facility.getCity() : "";
+        Label cityLabel = new Label(cityText);
         cityLabel.getStyleClass().add("caption-text");
+        Region metaSpacer = new Region();
+        HBox.setHgrow(metaSpacer, Priority.ALWAYS);
+
+        DataConfidence confidence = facility.resolveDataConfidence();
+        Label confBadge = new Label(confidence.getBadgeText());
+        confBadge.getStyleClass().addAll(
+                confidence == DataConfidence.VERIFIED ? "badge-available"
+                        : (confidence == DataConfidence.PARTIAL ? "badge-partial" : "badge-unknown"),
+                "nearby-badge-mini"
+        );
+        metaRow.getChildren().addAll(cityLabel, metaSpacer, confBadge);
 
         FlowPane badges = new FlowPane(6.0, 6.0);
         List<FacilityAccessibility> prioritized = new ArrayList<>();
@@ -237,34 +278,48 @@ public class FacilityCatalogController {
             }
         }
 
+        List<String> a11yFeatureNames = new ArrayList<>();
         if (prioritized.isEmpty()) {
-            Label noneChip = new Label("—  None");
-            noneChip.getStyleClass().add("badge-unknown");
-            badges.getChildren().add(noneChip);
+            Label unknownChip = new Label("?  Belum ada data");
+            unknownChip.getStyleClass().add("badge-unknown");
+            badges.getChildren().add(unknownChip);
         } else {
             int shown = 0;
             for (FacilityAccessibility item : prioritized) {
                 if (shown >= 3) break;
                 AvailabilityStatus status = item.getAvailability();
+                String featName = item.getFeatureName() != null ? item.getFeatureName() : "";
                 String prefix = status == AvailabilityStatus.AVAILABLE ? "✓ " : "× ";
-                Label chip = new Label(prefix + (item.getFeatureName() != null ? item.getFeatureName() : ""));
+                Label chip = new Label(prefix + featName);
                 chip.getStyleClass().add(status == AvailabilityStatus.AVAILABLE ? "badge-available" : "badge-unavailable");
                 badges.getChildren().add(chip);
+                a11yFeatureNames.add(featName + " " + status.getDisplayLabel());
                 shown++;
             }
         }
 
-        Button detailBtn = new Button("Lihat detail  →");
-        detailBtn.getStyleClass().add("link-action");
-        detailBtn.setOnMouseClicked(javafx.scene.input.MouseEvent::consume);
-        detailBtn.setOnAction(e -> {
+        Label actionHint = new Label("Lihat detail fasilitas  →");
+        actionHint.getStyleClass().add("link-action");
+
+        content.getChildren().addAll(topRow, titleLabel, metaRow, badges, actionHint);
+
+        // Wrap card in a Button so Tab focus + Enter/Space work seamlessly for keyboard & screen-reader users
+        Button cardButton = new Button();
+        cardButton.setGraphic(content);
+        cardButton.getStyleClass().add("card-button-host");
+        cardButton.setFocusTraversable(true);
+        String featuresSpoken = a11yFeatureNames.isEmpty()
+                ? "Belum ada data fitur"
+                : String.join(", ", a11yFeatureNames);
+        cardButton.setAccessibleText(facName + ", " + catName + ", " + cityText + ", jarak " + distText
+                + ", status " + confidence.getDisplayLabel() + ", " + featuresSpoken
+                + ". Tekan Enter untuk melihat detail.");
+        cardButton.setOnAction(e -> {
             if (mainShellController != null) {
                 mainShellController.openFacilityDetail(facility);
             }
         });
-
-        card.getChildren().addAll(topRow, titleLabel, cityLabel, badges, detailBtn);
-        return card;
+        return cardButton;
     }
 
     private void showError(boolean visible, String message) {
