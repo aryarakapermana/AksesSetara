@@ -56,13 +56,13 @@
 
                     <VBox spacing="6.0">
                         <Label text="Nama lengkap" styleClass="field-label"/>
-                        <TextField fx:id="fullNameField" promptText="Nadia Putri" styleClass="input-field"
+                        <TextField fx:id="fullNameField" promptText="Haikal Azril" styleClass="input-field"
                                    accessibleText="Kolom nama lengkap"/>
                     </VBox>
 
                     <VBox spacing="6.0">
                         <Label text="Email" styleClass="field-label"/>
-                        <TextField fx:id="emailField" promptText="nadia@email.com" styleClass="input-field"
+                        <TextField fx:id="emailField" promptText="haikalsunda@gmail.com" styleClass="input-field"
                                    accessibleText="Kolom alamat email"/>
                     </VBox>
 
