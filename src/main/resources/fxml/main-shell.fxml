@@ -46,7 +46,7 @@
 
             <Region HBox.hgrow="ALWAYS"/>
 
-            <Label fx:id="profileChipLabel" text="◉  Nadia Putri" styleClass="field-label"/>
+            <Label fx:id="profileChipLabel" text="◉  Haikal Azril" styleClass="field-label"/>
 
             <Button text="Keluar" onAction="#handleLogout" styleClass="link-action"
                     accessibleText="Keluar dari akun AksesSetara"/>
