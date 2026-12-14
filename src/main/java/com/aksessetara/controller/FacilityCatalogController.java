@@ -16,12 +16,14 @@ import com.aksessetara.util.DistanceCalculator;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
+import javafx.scene.AccessibleRole;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -223,11 +225,17 @@ public class FacilityCatalogController {
         }
     }
 
-    private Button buildFacilityCard(Facility facility) {
-        VBox content = new VBox(10.0);
+    private VBox buildFacilityCard(Facility facility) {
+        VBox content = new VBox(8.0);
         content.getStyleClass().addAll("card-surface", "card-interactive");
         content.setPrefWidth(308.0);
-        content.setPadding(new Insets(18.0));
+        content.setMinWidth(290.0);
+        content.setMaxWidth(308.0);
+        content.setMinHeight(Region.USE_PREF_SIZE);
+        content.setMaxHeight(Region.USE_PREF_SIZE);
+        content.setPadding(new Insets(16.0));
+        content.setFocusTraversable(true);
+        content.setAccessibleRole(AccessibleRole.BUTTON);
 
         double dist = DistanceCalculator.distanceMeters(
                 mapService.getUserLatitude(), mapService.getUserLongitude(),
@@ -303,23 +311,24 @@ public class FacilityCatalogController {
 
         content.getChildren().addAll(topRow, titleLabel, metaRow, badges, actionHint);
 
-        // Wrap card in a Button so Tab focus + Enter/Space work seamlessly for keyboard & screen-reader users
-        Button cardButton = new Button();
-        cardButton.setGraphic(content);
-        cardButton.getStyleClass().add("card-button-host");
-        cardButton.setFocusTraversable(true);
         String featuresSpoken = a11yFeatureNames.isEmpty()
                 ? "Belum ada data fitur"
                 : String.join(", ", a11yFeatureNames);
-        cardButton.setAccessibleText(facName + ", " + catName + ", " + cityText + ", jarak " + distText
+        content.setAccessibleText(facName + ", " + catName + ", " + cityText + ", jarak " + distText
                 + ", status " + confidence.getDisplayLabel() + ", " + featuresSpoken
                 + ". Tekan Enter untuk melihat detail.");
-        cardButton.setOnAction(e -> {
+        content.setOnMouseClicked(e -> {
             if (mainShellController != null) {
                 mainShellController.openFacilityDetail(facility);
             }
         });
-        return cardButton;
+        content.setOnKeyPressed(e -> {
+            if ((e.getCode() == KeyCode.ENTER || e.getCode() == KeyCode.SPACE) && mainShellController != null) {
+                mainShellController.openFacilityDetail(facility);
+                e.consume();
+            }
+        });
+        return content;
     }
 
     private void showError(boolean visible, String message) {

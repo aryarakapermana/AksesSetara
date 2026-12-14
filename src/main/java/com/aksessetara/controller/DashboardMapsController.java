@@ -22,12 +22,14 @@ import javafx.animation.TranslateTransition;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Worker;
 import javafx.fxml.FXML;
+import javafx.scene.AccessibleRole;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
@@ -343,9 +345,9 @@ public class DashboardMapsController {
             return;
         }
 
-        int limit = Math.min(15, currentFacilities.size());
+        int limit = Math.min(6, currentFacilities.size());
         if (nearbyListHintLabel != null) {
-            nearbyListHintLabel.setText("Menampilkan " + limit + " terdekat");
+            nearbyListHintLabel.setText(limit + " terdekat");
         }
 
         double uLat = mapService.getUserLatitude();
@@ -358,16 +360,31 @@ public class DashboardMapsController {
             boolean profileMatch = userPreference != AccessibilityPreference.COMPANION
                     && f.matchesPreference(userPreference);
 
-            VBox card = new VBox(4.0);
+            VBox card = new VBox(3.0);
             card.getStyleClass().add("nearby-facility-item");
             card.setMaxWidth(Double.MAX_VALUE);
+            card.setMinHeight(Region.USE_PREF_SIZE);
+            card.setMaxHeight(Region.USE_PREF_SIZE);
+            card.setFocusTraversable(true);
+            card.setAccessibleRole(AccessibleRole.BUTTON);
+            card.setAccessibleText(safe(f.getFacilityName()) + ", " + safe(f.getCategoryName())
+                    + ", jarak " + distText + ", " + confidence.getDisplayLabel()
+                    + (profileMatch ? ", sesuai profil Anda" : "")
+                    + ". Tekan Enter untuk fokus di peta.");
+            card.setOnMouseClicked(e -> focusFacility(f));
+            card.setOnKeyPressed(e -> {
+                if (e.getCode() == KeyCode.ENTER || e.getCode() == KeyCode.SPACE) {
+                    focusFacility(f);
+                    e.consume();
+                }
+            });
 
             HBox header = new HBox(6.0);
             header.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
             String titlePrefix = profileMatch ? "★ " : "";
             Label nameLbl = new Label(titlePrefix + safe(f.getFacilityName()));
             nameLbl.getStyleClass().add("nearby-facility-title");
-            nameLbl.setWrapText(true);
+            nameLbl.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(nameLbl, Priority.ALWAYS);
 
             Label statusLbl = new Label(confidence == DataConfidence.VERIFIED ? "✓" : "◐");
@@ -382,21 +399,9 @@ public class DashboardMapsController {
                     + " · " + distText;
             Label metaLbl = new Label(meta);
             metaLbl.getStyleClass().add("caption-text");
-            metaLbl.setWrapText(true);
 
             card.getChildren().addAll(header, metaLbl);
-
-            // Button wrapper enables Tab focus and Enter/Space activation for keyboard & screen-reader users
-            Button itemButton = new Button();
-            itemButton.setGraphic(card);
-            itemButton.setMaxWidth(Double.MAX_VALUE);
-            itemButton.getStyleClass().add("card-button-host");
-            itemButton.setAccessibleText(safe(f.getFacilityName()) + ", " + safe(f.getCategoryName())
-                    + ", jarak " + distText + ", " + confidence.getDisplayLabel()
-                    + (profileMatch ? ", sesuai profil Anda" : "")
-                    + ". Tekan Enter untuk fokus di peta.");
-            itemButton.setOnAction(e -> focusFacility(f));
-            nearbyFacilitiesBox.getChildren().add(itemButton);
+            nearbyFacilitiesBox.getChildren().add(card);
         }
     }
 

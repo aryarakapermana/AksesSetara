@@ -180,9 +180,9 @@
                            styleClass="caption-text" wrapText="true"/>
 
                     <HBox alignment="CENTER_LEFT" spacing="6.0">
-                        <Label text="FASILITAS DI SEKITAR" styleClass="field-label"/>
+                        <Label text="TERDEKAT DI PETA" styleClass="field-label"/>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <Label fx:id="nearbyListHintLabel" text="Tab/Klik untuk fokus" styleClass="caption-text"/>
+                        <Label fx:id="nearbyListHintLabel" text="6 terdekat" styleClass="caption-text"/>
                     </HBox>
                     <VBox fx:id="nearbyFacilitiesBox" spacing="8.0"/>
                 </VBox>
