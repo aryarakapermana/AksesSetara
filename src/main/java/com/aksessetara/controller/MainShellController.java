@@ -9,7 +9,6 @@ import com.aksessetara.service.DisplayAccessibilityManager;
 import com.aksessetara.service.ProfileAvatarService;
 import com.aksessetara.util.AsyncUiRunner;
 import javafx.animation.FadeTransition;
-import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Bounds;
@@ -22,7 +21,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -78,10 +76,6 @@ public class MainShellController {
     private Button popoverUploadBtn;
     private Button popoverRemoveBtn;
 
-    private final PauseTransition hoverHideDelay = new PauseTransition(Duration.millis(240));
-    private boolean popoverPinnedByClick;
-    private boolean fileChooserOpen;
-
     @FXML
     private void initialize() {
         AppContext context = AppContext.getInstance();
@@ -108,7 +102,6 @@ public class MainShellController {
 
         applyCircularClip(headerAvatarImage, 16.0);
         buildAccountPopover();
-        setupProfileHoverBehavior();
         refreshProfileHeaderAndAvatar(user);
 
         handleOpenMaps();
@@ -118,7 +111,6 @@ public class MainShellController {
         accountPopup = new Popup();
         accountPopup.setAutoHide(true);
         accountPopup.setHideOnEscape(true);
-        accountPopup.setOnHidden(e -> popoverPinnedByClick = false);
 
         popoverCard = new VBox(12.0);
         popoverCard.getStyleClass().add("account-popover-card");
@@ -228,44 +220,16 @@ public class MainShellController {
         accountPopup.getContent().add(popoverCard);
     }
 
-    private void setupProfileHoverBehavior() {
-        hoverHideDelay.setOnFinished(e -> {
-            if (!popoverPinnedByClick && !fileChooserOpen
-                    && !profileMenuButton.isHover() && !popoverCard.isHover()) {
-                accountPopup.hide();
-            }
-        });
-
-        profileMenuButton.addEventHandler(MouseEvent.MOUSE_ENTERED, e -> {
-            hoverHideDelay.stop();
-            if (!accountPopup.isShowing()) {
-                showAccountPopover(false);
-            }
-        });
-        profileMenuButton.addEventHandler(MouseEvent.MOUSE_EXITED, e -> {
-            if (!popoverPinnedByClick && !fileChooserOpen) {
-                hoverHideDelay.playFromStart();
-            }
-        });
-        popoverCard.addEventHandler(MouseEvent.MOUSE_ENTERED, e -> hoverHideDelay.stop());
-        popoverCard.addEventHandler(MouseEvent.MOUSE_EXITED, e -> {
-            if (!popoverPinnedByClick && !fileChooserOpen) {
-                hoverHideDelay.playFromStart();
-            }
-        });
-    }
-
     @FXML
     private void handleToggleProfilePopover() {
-        hoverHideDelay.stop();
-        if (accountPopup.isShowing() && popoverPinnedByClick) {
+        if (accountPopup.isShowing()) {
             hideAccountPopover();
         } else {
-            showAccountPopover(true);
+            showAccountPopover();
         }
     }
 
-    private void showAccountPopover(boolean pinned) {
+    private void showAccountPopover() {
         Window owner = profileMenuButton.getScene() != null ? profileMenuButton.getScene().getWindow() : null;
         if (owner == null) {
             return;
@@ -275,7 +239,6 @@ public class MainShellController {
             return;
         }
 
-        this.popoverPinnedByClick = pinned;
         DisplayAccessibilityManager displayManager = AppContext.getInstance().getDisplayAccessibilityManager();
         displayManager.applyToRoot(popoverCard);
         refreshPopoverContent(sessionOpt.get().getUser());
@@ -291,17 +254,10 @@ public class MainShellController {
         double clampedX = Math.max(minX, Math.min(desiredX, maxX));
         double anchorY = btnBounds.getMaxY() + 6.0;
 
-        if (!accountPopup.isShowing()) {
-            accountPopup.show(owner, clampedX, anchorY);
-        } else {
-            accountPopup.setX(clampedX);
-            accountPopup.setY(anchorY);
-        }
+        accountPopup.show(owner, clampedX, anchorY);
     }
 
     private void hideAccountPopover() {
-        hoverHideDelay.stop();
-        popoverPinnedByClick = false;
         if (accountPopup != null && accountPopup.isShowing()) {
             accountPopup.hide();
         }
@@ -366,14 +322,7 @@ public class MainShellController {
                 new FileChooser.ExtensionFilter("Gambar Profil (PNG, JPG, WEBP)", "*.png", "*.jpg", "*.jpeg", "*.webp")
         );
 
-        fileChooserOpen = true;
-        popoverPinnedByClick = true;
-        File chosen;
-        try {
-            chosen = chooser.showOpenDialog(owner);
-        } finally {
-            fileChooserOpen = false;
-        }
+        File chosen = chooser.showOpenDialog(owner);
         if (chosen == null) {
             return;
         }
