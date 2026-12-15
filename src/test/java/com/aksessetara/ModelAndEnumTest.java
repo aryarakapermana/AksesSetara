@@ -15,8 +15,11 @@ import com.aksessetara.model.PresencePoint;
 import com.aksessetara.model.Report;
 import com.aksessetara.model.User;
 import com.aksessetara.service.DisplayAccessibilityManager;
+import com.aksessetara.service.ProfileAvatarService;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -114,5 +117,40 @@ class ModelAndEnumTest {
         Report report = new Report();
         report.setStatus(null);
         assertEquals(ReportStatus.SUBMITTED, report.getStatus());
+    }
+
+    @Test
+    void profileAvatarServiceValidatesPersistsAndRemovesAvatars() throws Exception {
+        Preferences prefs = Preferences.userRoot().node("com/aksessetara/test/avatar/" + UUID.randomUUID());
+        Path tempDir = Files.createTempDirectory("aksessetara-avatar-test");
+        try {
+            ProfileAvatarService service = new ProfileAvatarService(prefs, tempDir);
+            assertEquals("HA", ProfileAvatarService.computeInitials("Haikal Azril"));
+            assertEquals("AR", ProfileAvatarService.computeInitials("aryakeren"));
+
+            Path invalidFile = tempDir.resolve("bad.txt");
+            Files.writeString(invalidFile, "not an image");
+            assertThrows(IllegalArgumentException.class, () -> service.saveAvatar("usr-1", invalidFile));
+
+            Path samplePng = tempDir.resolve("sample.png");
+            Files.write(samplePng, new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
+            Path saved = service.saveAvatar("usr-1", samplePng);
+            assertTrue(Files.isRegularFile(saved));
+            assertEquals(saved, service.getAvatarPath("usr-1").orElseThrow());
+
+            service.removeAvatar("usr-1");
+            assertTrue(service.getAvatarPath("usr-1").isEmpty());
+            assertFalse(Files.exists(saved));
+        } finally {
+            prefs.removeNode();
+            try (var stream = Files.walk(tempDir)) {
+                stream.sorted((a, b) -> b.compareTo(a)).forEach(p -> {
+                    try {
+                        Files.deleteIfExists(p);
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
+        }
     }
 }

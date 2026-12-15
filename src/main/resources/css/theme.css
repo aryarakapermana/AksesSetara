@@ -689,5 +689,66 @@
     -fx-text-fill: #FFFFFF;
 }
 
+/* Header Profile Trigger & Account Popover */
+.profile-trigger-btn {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 22px;
+    -fx-background-radius: 22px;
+    -fx-padding: 5px 12px 5px 6px;
+    -fx-cursor: hand;
+}
+
+.profile-trigger-btn:hover {
+    -fx-background-color: #FCF9EC;
+    -fx-border-color: rgba(96, 97, 182, 0.35);
+}
+
+.profile-trigger-btn:focused {
+    -fx-border-color: #00105B;
+    -fx-border-width: 2.5px;
+}
+
+.avatar-circle-sm {
+    -fx-background-color: #00105B;
+    -fx-background-radius: 16px;
+}
+
+.avatar-initials-sm {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.avatar-circle-lg {
+    -fx-background-color: #00105B;
+    -fx-background-radius: 28px;
+    -fx-border-color: #C9B5E0;
+    -fx-border-width: 2px;
+    -fx-border-radius: 28px;
+}
+
+.avatar-initials-lg {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.account-popover-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16px;
+    -fx-border-color: rgba(0, 16, 91, 0.16);
+    -fx-border-width: 1.2px;
+    -fx-border-radius: 16px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 16, 91, 0.18), 22, 0, 0, 8);
+}
+
+.high-contrast.account-popover-card {
+    -fx-border-color: #000838;
+    -fx-border-width: 2px;
+}
+
+
 
 

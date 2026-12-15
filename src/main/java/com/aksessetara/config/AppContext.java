@@ -23,6 +23,7 @@ import com.aksessetara.service.DisplayAccessibilityManager;
 import com.aksessetara.service.FacilityService;
 import com.aksessetara.service.MapService;
 import com.aksessetara.service.PreferenceService;
+import com.aksessetara.service.ProfileAvatarService;
 import com.aksessetara.service.SessionManager;
 
 /**
@@ -36,6 +37,7 @@ public final class AppContext {
     private final SupabaseConfig supabaseConfig;
     private final SessionManager sessionManager;
     private final DisplayAccessibilityManager displayAccessibilityManager;
+    private final ProfileAvatarService profileAvatarService;
     private final SimulationDataStore simulationDataStore;
     private final AuthRepository authRepository;
     private final FacilityRepository facilityRepository;
@@ -54,6 +56,7 @@ public final class AppContext {
         this.supabaseConfig = new SupabaseConfig();
         this.sessionManager = new SessionManager();
         this.displayAccessibilityManager = new DisplayAccessibilityManager();
+        this.profileAvatarService = new ProfileAvatarService();
         this.simulationDataStore = new SimulationDataStore();
         if (this.navigator != null) {
             this.navigator.setDisplayAccessibilityManager(this.displayAccessibilityManager);
@@ -105,6 +108,10 @@ public final class AppContext {
 
     public DisplayAccessibilityManager getDisplayAccessibilityManager() {
         return displayAccessibilityManager;
+    }
+
+    public ProfileAvatarService getProfileAvatarService() {
+        return profileAvatarService;
     }
 
     public SimulationDataStore getSimulationDataStore() {

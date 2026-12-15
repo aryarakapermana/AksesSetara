@@ -46,7 +46,23 @@
 
             <Region HBox.hgrow="ALWAYS"/>
 
-            <Label fx:id="profileChipLabel" text="◉  Haikal Azril" styleClass="field-label"/>
+            <Button fx:id="profileMenuButton" onAction="#handleToggleProfilePopover"
+                    styleClass="profile-trigger-btn"
+                    accessibleText="Lihat informasi akun, email, disabilitas, dan unggah foto profil">
+                <graphic>
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <StackPane fx:id="headerAvatarPane" prefWidth="32.0" prefHeight="32.0"
+                                   minWidth="32.0" minHeight="32.0" maxWidth="32.0" maxHeight="32.0"
+                                   styleClass="avatar-circle-sm">
+                            <Label fx:id="headerAvatarInitials" text="HA" styleClass="avatar-initials-sm"/>
+                            <ImageView fx:id="headerAvatarImage" fitWidth="32.0" fitHeight="32.0"
+                                       preserveRatio="false" smooth="true" visible="false"/>
+                        </StackPane>
+                        <Label fx:id="profileChipLabel" text="Haikal Azril" styleClass="field-label"/>
+                        <Label text="▾" styleClass="caption-text"/>
+                    </HBox>
+                </graphic>
+            </Button>
 
             <Button text="Keluar" onAction="#handleLogout" styleClass="link-action"
                     accessibleText="Keluar dari akun AksesSetara"/>
