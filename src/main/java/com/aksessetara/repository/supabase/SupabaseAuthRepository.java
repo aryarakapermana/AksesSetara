@@ -34,6 +34,10 @@ public class SupabaseAuthRepository implements AuthRepository {
         try {
             return authApiClient.signIn(email, password, rememberSession);
         } catch (ApiException e) {
+            String msg = e.getMessage() != null ? e.getMessage().toLowerCase() : "";
+            if (msg.contains("email not confirmed") || msg.contains("email_not_confirmed")) {
+                throw new AuthException("Email belum dikonfirmasi. Cek kotak masuk email Anda terlebih dahulu.");
+            }
             if (e.getStatusCode() == 400 || e.getStatusCode() == 401) {
                 throw new AuthException("Email atau kata sandi tidak sesuai");
             }
