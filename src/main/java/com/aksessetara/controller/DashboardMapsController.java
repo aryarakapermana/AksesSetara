@@ -156,6 +156,9 @@ public class DashboardMapsController {
         );
 
         updateUserCoordsLabel();
+        mapWebView.setAccessibleText(
+                "Peta interaktif OpenStreetMap. Pengguna keyboard dapat menjelajah melalui daftar Fasilitas di Sekitar pada panel kanan."
+        );
         initWebView();
         refreshData(null);
     }

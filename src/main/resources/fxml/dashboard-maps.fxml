@@ -71,8 +71,7 @@
     <HBox spacing="18.0" VBox.vgrow="ALWAYS">
         <!-- Interactive Map Area -->
         <StackPane fx:id="mapContainer" styleClass="map-frame" HBox.hgrow="ALWAYS" minWidth="320.0" minHeight="380.0">
-            <WebView fx:id="mapWebView"
-                     accessibleText="Peta interaktif OpenStreetMap. Pengguna keyboard dapat menjelajah melalui daftar Fasilitas di Sekitar pada panel kanan."/>
+            <WebView fx:id="mapWebView"/>
 
             <!-- Resizable Host Pane ensures Canvas scales both up and down cleanly -->
             <Pane fx:id="schematicHostPane" minWidth="0.0" minHeight="0.0" visible="false" managed="false">
