@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -70,6 +71,7 @@ public class FacilityCatalogController {
     private FacilityService facilityService;
     private MapService mapService;
     private MainShellController mainShellController;
+    private boolean isAdmin;
     private AccessibilityPreference userPreference = AccessibilityPreference.WHEELCHAIR;
     private List<Facility> allFacilities = List.of();
 
@@ -78,12 +80,24 @@ public class FacilityCatalogController {
         AppContext context = AppContext.getInstance();
         this.facilityService = context.getFacilityService();
         this.mapService = context.getMapService();
-        this.userPreference = context.getAuthService().getCurrentSession()
-                .map(UserSession::getUser)
+        Optional<User> currentUser = context.getAuthService().getCurrentSession().map(UserSession::getUser);
+        this.isAdmin = currentUser.map(User::isAdmin).orElse(false);
+        this.userPreference = currentUser
                 .map(User::getAccessibilityPreference)
                 .orElse(AccessibilityPreference.WHEELCHAIR);
 
-        if (profileMatchLabel != null) {
+        if (profileMatchBanner != null) {
+            profileMatchBanner.setVisible(!isAdmin);
+            profileMatchBanner.setManaged(!isAdmin);
+        }
+        if (chipMatchPreference != null) {
+            chipMatchPreference.setVisible(!isAdmin);
+            chipMatchPreference.setManaged(!isAdmin);
+            if (isAdmin) {
+                chipMatchPreference.setSelected(false);
+            }
+        }
+        if (!isAdmin && profileMatchLabel != null) {
             profileMatchLabel.setText("★  Profil aktif: " + userPreference.getLabel()
                     + " · Prioritas: " + userPreference.getRecommendedFeatureSummary());
         }
@@ -177,11 +191,11 @@ public class FacilityCatalogController {
                 uLng
         );
 
-        if (chipMatchPreference != null && chipMatchPreference.isSelected()) {
+        if (!isAdmin && chipMatchPreference != null && chipMatchPreference.isSelected()) {
             filtered = filtered.stream()
                     .filter(f -> f.matchesPreference(userPreference))
                     .toList();
-        } else if (userPreference != AccessibilityPreference.COMPANION) {
+        } else if (!isAdmin && userPreference != AccessibilityPreference.COMPANION) {
             // Prioritize profile-matching facilities while preserving distance ordering within each group
             filtered = filtered.stream()
                     .sorted(Comparator

@@ -47,6 +47,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Controller for 03-Dashboard-Maps: integrates OpenStreetMap + Leaflet + OSRM Routing in WebView
@@ -105,6 +106,7 @@ public class DashboardMapsController {
     private MapService mapService;
     private PreferenceService preferenceService;
     private DisplayAccessibilityManager displayManager;
+    private boolean isAdmin;
     private AccessibilityPreference userPreference = AccessibilityPreference.WHEELCHAIR;
     private SchematicMapView schematicMapView;
     private WebEngine webEngine;
@@ -134,10 +136,19 @@ public class DashboardMapsController {
         this.mapService = context.getMapService();
         this.preferenceService = context.getPreferenceService();
         this.displayManager = context.getDisplayAccessibilityManager();
-        this.userPreference = context.getAuthService().getCurrentSession()
-                .map(UserSession::getUser)
+        Optional<User> currentUser = context.getAuthService().getCurrentSession().map(UserSession::getUser);
+        this.isAdmin = currentUser.map(User::isAdmin).orElse(false);
+        this.userPreference = currentUser
                 .map(User::getAccessibilityPreference)
                 .orElse(AccessibilityPreference.WHEELCHAIR);
+
+        if (toggleProfileMatchBtn != null) {
+            toggleProfileMatchBtn.setVisible(!isAdmin);
+            toggleProfileMatchBtn.setManaged(!isAdmin);
+            if (isAdmin) {
+                toggleProfileMatchBtn.setSelected(false);
+            }
+        }
 
         cityCombo.setItems(FXCollections.observableArrayList(MapService.CITY_PRESETS.keySet()));
         cityCombo.getSelectionModel().select(mapService.getSelectedCity());
@@ -237,7 +248,7 @@ public class DashboardMapsController {
     public void refreshData(String searchQuery) {
         this.lastSearchQuery = searchQuery;
         final long requestId = ++snapshotRequestSeq;
-        boolean matchProfileOnly = toggleProfileMatchBtn != null && toggleProfileMatchBtn.isSelected();
+        boolean matchProfileOnly = !isAdmin && toggleProfileMatchBtn != null && toggleProfileMatchBtn.isSelected();
         updateUserCoordsLabel();
         mapService.loadMapSnapshotAsync(searchQuery, false)
                 .whenComplete((snapshot, error) -> AsyncUiRunner.runOnUi(() -> {
@@ -360,7 +371,8 @@ public class DashboardMapsController {
             double dist = DistanceCalculator.distanceMeters(uLat, uLng, f.getLatitude(), f.getLongitude());
             String distText = DistanceCalculator.formatDistance(dist);
             DataConfidence confidence = f.resolveDataConfidence();
-            boolean profileMatch = userPreference != AccessibilityPreference.COMPANION
+            boolean profileMatch = !isAdmin
+                    && userPreference != AccessibilityPreference.COMPANION
                     && f.matchesPreference(userPreference);
 
             VBox card = new VBox(3.0);

@@ -33,6 +33,9 @@ public class PreferenceService {
             UserSession session = sessionManager.getCurrentSession()
                     .orElseThrow(() -> new IllegalStateException("Tidak ada sesi aktif."));
             User user = session.getUser();
+            if (user.isAdmin()) {
+                throw new IllegalStateException("Akun admin tidak memiliki preferensi disabilitas.");
+            }
             user.setAccessibilityPreference(preference);
             user.setSharePresence(sharePresence);
 
@@ -58,7 +61,9 @@ public class PreferenceService {
     public CompletableFuture<Void> syncPresenceLocationIfSharedAsync() {
         return AsyncUiRunner.supplyAsync(() -> {
             UserSession session = sessionManager.getCurrentSession().orElse(null);
-            if (session == null || session.getUser() == null || !session.getUser().isSharePresence()) {
+            if (session == null || session.getUser() == null
+                    || session.getUser().isAdmin()
+                    || !session.getUser().isSharePresence()) {
                 return null;
             }
             User user = session.getUser();

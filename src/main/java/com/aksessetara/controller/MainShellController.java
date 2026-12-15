@@ -71,10 +71,12 @@ public class MainShellController {
     private Label popoverNameLabel;
     private Label popoverRoleBadge;
     private Label popoverEmailValue;
+    private VBox popoverDisabilityRow;
     private Label popoverDisabilityValue;
     private Label popoverStatusLabel;
     private Button popoverUploadBtn;
     private Button popoverRemoveBtn;
+    private Button popoverEditPrefBtn;
 
     @FXML
     private void initialize() {
@@ -93,8 +95,13 @@ public class MainShellController {
         String displayName = resolveDisplayName(user);
         profileChipLabel.setText(displayName);
         sidebarSectionLabel.setText(isAdmin ? "RUANG ADMIN" : "RUANG BERSAMA");
+        navPrefsButton.setVisible(!isAdmin);
+        navPrefsButton.setManaged(!isAdmin);
         adminNavGroup.setVisible(isAdmin);
         adminNavGroup.setManaged(isAdmin);
+        profileMenuButton.setAccessibleText(isAdmin
+                ? "Lihat informasi akun admin, email, dan unggah foto profil"
+                : "Lihat informasi akun, email, disabilitas, dan unggah foto profil");
 
         sessionBadgeLabel.setText(session.isRememberSession()
                 ? "✓  Sesi Aktif · Tidak perlu masuk ulang"
@@ -166,15 +173,15 @@ public class MainShellController {
         popoverEmailValue.setWrapText(true);
         emailRow.getChildren().addAll(emailTitle, popoverEmailValue);
 
-        VBox disabilityRow = new VBox(2.0);
+        popoverDisabilityRow = new VBox(2.0);
         Label disabilityTitle = new Label("Disabilitas yang Diampu");
         disabilityTitle.getStyleClass().add("caption-text");
         popoverDisabilityValue = new Label("-");
         popoverDisabilityValue.getStyleClass().add("field-label");
         popoverDisabilityValue.setWrapText(true);
-        disabilityRow.getChildren().addAll(disabilityTitle, popoverDisabilityValue);
+        popoverDisabilityRow.getChildren().addAll(disabilityTitle, popoverDisabilityValue);
 
-        infoBox.getChildren().addAll(emailRow, disabilityRow);
+        infoBox.getChildren().addAll(emailRow, popoverDisabilityRow);
 
         popoverStatusLabel = new Label();
         popoverStatusLabel.getStyleClass().add("caption-text");
@@ -202,16 +209,16 @@ public class MainShellController {
 
         avatarActions.getChildren().addAll(popoverUploadBtn, popoverRemoveBtn);
 
-        Button editPrefBtn = new Button("Ubah Profil Disabilitas & Tampilan");
-        editPrefBtn.getStyleClass().add("btn-secondary");
-        editPrefBtn.setMaxWidth(Double.MAX_VALUE);
-        editPrefBtn.setAccessibleText("Buka halaman Preferensi Akses untuk mengubah profil disabilitas");
-        editPrefBtn.setOnAction(e -> {
+        popoverEditPrefBtn = new Button("Ubah Profil Disabilitas & Tampilan");
+        popoverEditPrefBtn.getStyleClass().add("btn-secondary");
+        popoverEditPrefBtn.setMaxWidth(Double.MAX_VALUE);
+        popoverEditPrefBtn.setAccessibleText("Buka halaman Preferensi Akses untuk mengubah profil disabilitas");
+        popoverEditPrefBtn.setOnAction(e -> {
             hideAccountPopover();
             handleOpenPreferences();
         });
 
-        popoverCard.getChildren().addAll(identityRow, infoBox, popoverStatusLabel, avatarActions, editPrefBtn);
+        popoverCard.getChildren().addAll(identityRow, infoBox, popoverStatusLabel, avatarActions, popoverEditPrefBtn);
 
         URL cssUrl = getClass().getResource(THEME_CSS);
         if (cssUrl != null) {
@@ -270,9 +277,20 @@ public class MainShellController {
         popoverRoleBadge.setText(user.isAdmin() ? "Admin" : "Pengguna");
         popoverEmailValue.setText(user.getEmail() != null && !user.getEmail().isBlank() ? user.getEmail() : "-");
 
-        AccessibilityPreference pref = user.getAccessibilityPreference() != null
-                ? user.getAccessibilityPreference() : AccessibilityPreference.WHEELCHAIR;
-        popoverDisabilityValue.setText(pref.getLabel());
+        boolean showDisabilityProfile = !user.isAdmin();
+        if (popoverDisabilityRow != null) {
+            popoverDisabilityRow.setVisible(showDisabilityProfile);
+            popoverDisabilityRow.setManaged(showDisabilityProfile);
+        }
+        if (popoverEditPrefBtn != null) {
+            popoverEditPrefBtn.setVisible(showDisabilityProfile);
+            popoverEditPrefBtn.setManaged(showDisabilityProfile);
+        }
+        if (showDisabilityProfile) {
+            AccessibilityPreference pref = user.getAccessibilityPreference() != null
+                    ? user.getAccessibilityPreference() : AccessibilityPreference.WHEELCHAIR;
+            popoverDisabilityValue.setText(pref.getLabel());
+        }
         setPopoverStatus(null, false);
         refreshProfileHeaderAndAvatar(user);
     }
@@ -427,6 +445,9 @@ public class MainShellController {
 
     @FXML
     public void handleOpenPreferences() {
+        if (isCurrentUserAdmin()) {
+            return;
+        }
         loadWorkspaceView("/fxml/accessibility-preferences.fxml", navPrefsButton);
     }
 
