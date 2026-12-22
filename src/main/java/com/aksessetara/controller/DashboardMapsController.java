@@ -21,6 +21,7 @@ import com.aksessetara.util.DistanceCalculator;
 import com.aksessetara.util.FeatureIconFactory;
 import com.google.gson.Gson;
 import javafx.animation.FadeTransition;
+import javafx.animation.PauseTransition;
 import javafx.animation.TranslateTransition;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Worker;
@@ -143,8 +144,12 @@ public class DashboardMapsController {
     private Popup activeFeaturePopover;
     private HBox activeFeatureRow;
     private Button activeFeatureDotBtn;
+    private boolean activeFeaturePopoverPinned;
     private Button lastPopoverAnchorBtn;
+    private boolean lastPopoverWasPinned;
     private long lastPopoverHiddenAtMs;
+    private PauseTransition hoverShowTimer;
+    private PauseTransition hoverHideTimer;
 
     // Bridge instance must stay strongly referenced so WebView JS callbacks are never garbage-collected
     private final JsBridge jsBridge = new JsBridge();
@@ -984,20 +989,74 @@ public class DashboardMapsController {
         statusBtn.setMaxSize(26.0, 26.0);
         statusBtn.getStyleClass().addAll("status-dot-btn", resolveStatusDotClass(status));
         statusBtn.setAccessibleText(featureName + ": " + resolveStatusTitle(status)
-                + ". Tekan untuk melihat keterangan lengkap.");
+                + ". Arahkan atau tekan untuk melihat keterangan lengkap.");
         statusBtn.setOnAction(e -> {
             e.consume();
-            toggleFeaturePopover(row, statusBtn, item, status);
+            handleClickFeaturePopover(row, statusBtn, item, status);
         });
 
+        row.setOnMouseEntered(e -> scheduleHoverShow(row, statusBtn, item, status));
+        row.setOnMouseExited(e -> scheduleHoverHide(statusBtn));
         row.setOnMouseClicked(e -> {
             if (!isInsideNode(e.getTarget(), statusBtn)) {
-                toggleFeaturePopover(row, statusBtn, item, status);
+                handleClickFeaturePopover(row, statusBtn, item, status);
             }
         });
 
         row.getChildren().addAll(iconBadge, nameLabel, statusBtn);
         return row;
+    }
+
+    private void scheduleHoverShow(HBox row, Button anchorBtn,
+                                   FacilityAccessibility item, AvailabilityStatus status) {
+        cancelHoverHideTimer();
+        if (activeFeaturePopover != null && activeFeaturePopover.isShowing()
+                && activeFeatureDotBtn == anchorBtn) {
+            return;
+        }
+        cancelHoverShowTimer();
+        PauseTransition delay = new PauseTransition(Duration.millis(90));
+        delay.setOnFinished(ev -> {
+            if (row.isHover() && facilityDrawer != null && facilityDrawer.isVisible()) {
+                showFeaturePopover(row, anchorBtn, item, status, false);
+            }
+        });
+        this.hoverShowTimer = delay;
+        delay.play();
+    }
+
+    private void scheduleHoverHide(Button anchorBtn) {
+        cancelHoverShowTimer();
+        if (activeFeaturePopoverPinned) {
+            return;
+        }
+        if (activeFeaturePopover == null || !activeFeaturePopover.isShowing()
+                || (anchorBtn != null && activeFeatureDotBtn != anchorBtn)) {
+            return;
+        }
+        cancelHoverHideTimer();
+        PauseTransition delay = new PauseTransition(Duration.millis(140));
+        delay.setOnFinished(ev -> {
+            if (!activeFeaturePopoverPinned) {
+                hideActiveFeaturePopover();
+            }
+        });
+        this.hoverHideTimer = delay;
+        delay.play();
+    }
+
+    private void cancelHoverShowTimer() {
+        if (hoverShowTimer != null) {
+            hoverShowTimer.stop();
+            hoverShowTimer = null;
+        }
+    }
+
+    private void cancelHoverHideTimer() {
+        if (hoverHideTimer != null) {
+            hoverHideTimer.stop();
+            hoverHideTimer = null;
+        }
     }
 
     private static boolean isInsideNode(Object target, javafx.scene.Node container) {
@@ -1012,18 +1071,35 @@ public class DashboardMapsController {
         return false;
     }
 
-    private void toggleFeaturePopover(HBox row, Button anchorBtn,
-                                      FacilityAccessibility item, AvailabilityStatus status) {
+    private void handleClickFeaturePopover(HBox row, Button anchorBtn,
+                                           FacilityAccessibility item, AvailabilityStatus status) {
+        cancelHoverShowTimer();
+        cancelHoverHideTimer();
         boolean sameTargetOpen = activeFeaturePopover != null
                 && activeFeaturePopover.isShowing()
                 && activeFeatureDotBtn == anchorBtn;
-        boolean justAutoHidSameTarget = lastPopoverAnchorBtn == anchorBtn
+        if (sameTargetOpen) {
+            if (activeFeaturePopoverPinned) {
+                hideActiveFeaturePopover();
+            } else {
+                activeFeaturePopoverPinned = true;
+            }
+            return;
+        }
+        boolean justAutoHidPinnedSameTarget = lastPopoverAnchorBtn == anchorBtn
+                && lastPopoverWasPinned
                 && (System.currentTimeMillis() - lastPopoverHiddenAtMs) < 250L;
-        hideActiveFeaturePopover();
-        if (sameTargetOpen || justAutoHidSameTarget) {
+        if (justAutoHidPinnedSameTarget) {
             lastPopoverAnchorBtn = null;
             return;
         }
+        showFeaturePopover(row, anchorBtn, item, status, true);
+    }
+
+    private void showFeaturePopover(HBox row, Button anchorBtn,
+                                    FacilityAccessibility item, AvailabilityStatus status,
+                                    boolean pinned) {
+        hideActiveFeaturePopover();
         if (anchorBtn == null || anchorBtn.getScene() == null || anchorBtn.getScene().getWindow() == null) {
             return;
         }
@@ -1063,6 +1139,8 @@ public class DashboardMapsController {
 
         VBox container = new VBox(0.0, card, caretBar);
         container.setFillWidth(true);
+        container.setOnMouseEntered(e -> cancelHoverHideTimer());
+        container.setOnMouseExited(e -> scheduleHoverHide(anchorBtn));
         if (getClass().getResource("/css/theme.css") != null) {
             container.getStylesheets().add(getClass().getResource("/css/theme.css").toExternalForm());
         }
@@ -1081,20 +1159,23 @@ public class DashboardMapsController {
         this.activeFeaturePopover = popup;
         this.activeFeatureRow = row;
         this.activeFeatureDotBtn = anchorBtn;
+        this.activeFeaturePopoverPinned = pinned;
 
         popup.setOnHidden(e -> {
             row.getStyleClass().remove("drawer-feature-row-active");
             anchorBtn.getStyleClass().remove("status-dot-active");
             if (activeFeaturePopover == popup) {
                 lastPopoverAnchorBtn = anchorBtn;
+                lastPopoverWasPinned = activeFeaturePopoverPinned;
                 lastPopoverHiddenAtMs = System.currentTimeMillis();
                 activeFeaturePopover = null;
                 activeFeatureRow = null;
                 activeFeatureDotBtn = null;
+                activeFeaturePopoverPinned = false;
             }
         });
 
-        // Show once so JavaFX computes exact wrapped height, then position cleanly above the clicked status dot
+        // Show once so JavaFX computes exact wrapped height, then position cleanly above the status dot
         popup.show(owner, anchorBounds.getMinX(), anchorBounds.getMinY());
         double popupW = Math.max(container.prefWidth(-1), popup.getWidth());
         double popupH = Math.max(container.prefHeight(popupW), popup.getHeight());
@@ -1134,6 +1215,8 @@ public class DashboardMapsController {
     }
 
     private void hideActiveFeaturePopover() {
+        cancelHoverShowTimer();
+        cancelHoverHideTimer();
         if (activeFeaturePopover != null) {
             activeFeaturePopover.hide();
         }
@@ -1146,6 +1229,7 @@ public class DashboardMapsController {
             activeFeatureDotBtn = null;
         }
         activeFeaturePopover = null;
+        activeFeaturePopoverPinned = false;
     }
 
     private static String resolveStatusSymbol(AvailabilityStatus status) {

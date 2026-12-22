@@ -217,7 +217,7 @@
 
                     <VBox spacing="3.0">
                         <Label text="Fitur aksesibilitas" styleClass="heading-md"/>
-                        <Label text="✓ Tersedia  •  × Tidak ada  •  ? Belum ada data (klik)"
+                        <Label text="✓ Tersedia  •  × Tidak ada  •  ? Belum ada data (arahkan / klik)"
                                styleClass="feature-legend-caption" wrapText="true"/>
                     </VBox>
                     <VBox fx:id="drawerFeaturesBox" spacing="0.0" styleClass="drawer-feature-list"/>
