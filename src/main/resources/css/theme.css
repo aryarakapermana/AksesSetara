@@ -831,9 +831,8 @@
 }
 
 .high-contrast .auth-split-left {
-    -fx-background-color: #F4F2FC;
-    -fx-border-color: transparent #000838 transparent transparent;
-    -fx-border-width: 0 2px 0 0;
+    -fx-background-color: #EFEDF9;
+    -fx-border-width: 0;
 }
 
 .high-contrast .auth-hero-subtitle,
