@@ -13,110 +13,157 @@
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane xmlns="http://javafx.com/javafx/21"
-            xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="com.aksessetara.controller.LoginController"
-            styleClass="page-cream"
-            prefWidth="1280.0" prefHeight="800.0">
+<HBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.aksessetara.controller.LoginController"
+      styleClass="auth-split-right"
+      prefWidth="1280.0" prefHeight="800.0">
 
-    <center>
-        <ScrollPane fitToWidth="true" fitToHeight="true"
-                    style="-fx-background-color: transparent; -fx-background: #FCF9EC;">
-            <StackPane styleClass="page-cream">
+    <!-- Left Introductory Panel (550px fixed proportion on 1280px, soft lavender #EFEDF9) -->
+    <VBox styleClass="auth-split-left" minWidth="440.0" prefWidth="550.0" maxWidth="580.0" HBox.hgrow="SOMETIMES">
+        <padding>
+            <Insets top="64.0" right="42.0" bottom="24.0" left="48.0"/>
+        </padding>
+
+        <VBox spacing="14.0">
+            <padding>
+                <Insets left="8.0" right="8.0"/>
+            </padding>
+            <Label text="Kota untuk&#10;semua." styleClass="auth-hero-title" wrapText="true"/>
+            <Label text="Temukan ruang publik yang aksesibel dan kenali fasilitasnya sebelum berangkat."
+                   styleClass="auth-hero-subtitle" wrapText="true"/>
+        </VBox>
+
+        <Region VBox.vgrow="ALWAYS"/>
+
+        <StackPane alignment="CENTER">
+            <ImageView fitWidth="470.0" fitHeight="366.0" preserveRatio="true" smooth="true"
+                       accessibleText="Ilustrasi ruang publik inklusif dengan pengguna kursi roda, tunanetra bertongkat, dan teman tuli di depan gedung ramah akses">
+                <image>
+                    <Image url="@../images/login-illustration.png"/>
+                </image>
+            </ImageView>
+        </StackPane>
+
+        <Region VBox.vgrow="ALWAYS"/>
+
+        <VBox spacing="12.0">
+            <padding>
+                <Insets left="8.0" right="8.0"/>
+            </padding>
+            <Region styleClass="auth-divider" maxWidth="1.7976931348623157E308"/>
+            <Label text="SDG 10  /  Mengurangi kesenjangan, membuka kesempatan." styleClass="auth-footer-accent"/>
+        </VBox>
+    </VBox>
+
+    <!-- Right Login Form Panel (clean white #FFFFFF) -->
+    <BorderPane styleClass="auth-split-right" HBox.hgrow="ALWAYS" minWidth="460.0">
+        <top>
+            <HBox alignment="CENTER_RIGHT" spacing="10.0">
                 <padding>
-                    <Insets top="24.0" right="24.0" bottom="12.0" left="24.0"/>
+                    <Insets top="32.0" right="48.0" bottom="8.0" left="32.0"/>
                 </padding>
+                <ImageView fitHeight="40.0" fitWidth="34.0" preserveRatio="true" pickOnBounds="true">
+                    <image>
+                        <Image url="@../images/logo-mark.png"/>
+                    </image>
+                </ImageView>
+                <Label text="AksesSetara" styleClass="brand-title"/>
+            </HBox>
+        </top>
 
-                <VBox styleClass="card-surface" maxWidth="496.0" maxHeight="-Infinity" spacing="14.0">
+        <center>
+            <ScrollPane fitToWidth="true" fitToHeight="true"
+                        style="-fx-background-color: transparent; -fx-background: #FFFFFF;">
+                <StackPane styleClass="auth-split-right">
                     <padding>
-                        <Insets top="28.0" right="40.0" bottom="28.0" left="40.0"/>
+                        <Insets top="12.0" right="36.0" bottom="12.0" left="36.0"/>
                     </padding>
 
-                    <HBox alignment="CENTER_LEFT" spacing="10.0">
-                        <ImageView fitHeight="40.0" fitWidth="34.0" preserveRatio="true" pickOnBounds="true">
-                            <image>
-                                <Image url="@../images/logo-mark.png"/>
-                            </image>
-                        </ImageView>
-                        <Label text="AksesSetara" styleClass="brand-title"/>
-                    </HBox>
+                    <VBox maxWidth="416.0" maxHeight="-Infinity" spacing="13.0">
+                        <VBox spacing="4.0">
+                            <Label text="SELAMAT DATANG KEMBALI" styleClass="auth-eyebrow"/>
+                            <Label text="Masuk ke akun" styleClass="auth-form-title" wrapText="true"/>
+                            <Label text="Cukup sekali masuk di perangkat ini." styleClass="auth-form-subtitle"
+                                   wrapText="true"/>
+                        </VBox>
 
-                    <VBox spacing="4.0">
-                        <Label text="Selamat datang kembali." styleClass="heading-xl" wrapText="true"/>
-                        <Label text="Cukup sekali masuk di perangkat ini." styleClass="body-text" wrapText="true"/>
-                    </VBox>
-
-                    <HBox fx:id="errorBanner" styleClass="error-banner" alignment="CENTER_LEFT"
-                          visible="false" managed="false">
-                        <Label fx:id="errorLabel" styleClass="error-banner-text" wrapText="true"/>
-                    </HBox>
-
-                    <VBox spacing="6.0">
-                        <Label text="Email" styleClass="field-label"/>
-                        <TextField fx:id="emailField" promptText="haikalsunda@gmail.com" styleClass="input-field"
-                                   accessibleText="Kolom alamat email"/>
-                    </VBox>
-
-                    <VBox spacing="6.0">
-                        <Label text="Kata sandi" styleClass="field-label"/>
-                        <HBox styleClass="password-container" alignment="CENTER_LEFT">
-                            <StackPane HBox.hgrow="ALWAYS">
-                                <PasswordField fx:id="passwordField" promptText="Masukkan kata sandi"
-                                               styleClass="password-inner" accessibleText="Kolom kata sandi"/>
-                                <TextField fx:id="visiblePasswordField" promptText="Masukkan kata sandi"
-                                           styleClass="password-inner" accessibleText="Kolom kata sandi terlihat"
-                                           visible="false" managed="false"/>
-                            </StackPane>
-                            <Button fx:id="togglePasswordButton" text="◉" onAction="#handleTogglePassword"
-                                    accessibleText="Tampilkan atau sembunyikan kata sandi"
-                                    styleClass="btn-icon-ghost"/>
+                        <HBox fx:id="errorBanner" styleClass="error-banner" alignment="CENTER_LEFT"
+                              visible="false" managed="false">
+                            <Label fx:id="errorLabel" styleClass="error-banner-text" wrapText="true"/>
                         </HBox>
-                    </VBox>
 
-                    <CheckBox fx:id="rememberSessionCheckbox"
-                              text="Ingat sesi saya (Sekali Masuk)"
-                              selected="true"
-                              styleClass="accessible-checkbox"/>
+                        <VBox spacing="6.0">
+                            <Label text="Email" styleClass="field-label"/>
+                            <TextField fx:id="emailField" promptText="haikalsunda@gmail.com" styleClass="input-field"
+                                       accessibleText="Kolom alamat email"/>
+                        </VBox>
 
-                    <HBox styleClass="reassurance-box" alignment="CENTER_LEFT">
-                        <Label text="✓  Sesi tersimpan dengan aman di perangkat Anda."
-                               styleClass="caption-text" wrapText="true"/>
-                    </HBox>
-
-                    <Button fx:id="loginButton"
-                            text="Masuk ke AksesSetara"
-                            onAction="#handleLogin"
-                            defaultButton="true"
-                            maxWidth="1.7976931348623157E308"
-                            styleClass="btn-primary">
-                        <graphic>
-                            <ProgressIndicator fx:id="loadingSpinner" prefWidth="18.0" prefHeight="18.0"
+                        <VBox spacing="6.0">
+                            <Label text="Kata sandi" styleClass="field-label"/>
+                            <HBox styleClass="password-container" alignment="CENTER_LEFT">
+                                <StackPane HBox.hgrow="ALWAYS">
+                                    <PasswordField fx:id="passwordField" promptText="Masukkan kata sandi"
+                                                   styleClass="password-inner" accessibleText="Kolom kata sandi"/>
+                                    <TextField fx:id="visiblePasswordField" promptText="Masukkan kata sandi"
+                                               styleClass="password-inner" accessibleText="Kolom kata sandi terlihat"
                                                visible="false" managed="false"/>
-                        </graphic>
-                    </Button>
+                                </StackPane>
+                                <Button fx:id="togglePasswordButton" text="◉" onAction="#handleTogglePassword"
+                                        accessibleText="Tampilkan atau sembunyikan kata sandi"
+                                        styleClass="btn-icon-ghost"/>
+                            </HBox>
+                        </VBox>
 
-                    <VBox spacing="6.0">
-                        <Hyperlink text="Belum punya akun? Daftar di sini"
-                                   onAction="#handleGoToRegister"
-                                   styleClass="link-action"/>
-                        <Hyperlink text="Masuk sebagai Admin (admin@aksessetara.id)"
-                                   onAction="#handleFillAdminDemo"
-                                   styleClass="link-action"/>
+                        <CheckBox fx:id="rememberSessionCheckbox"
+                                  text="Ingat Sesi Saya (Sekali Login)"
+                                  selected="true"
+                                  styleClass="accessible-checkbox"/>
+
+                        <HBox styleClass="auth-reassurance" alignment="CENTER_LEFT">
+                            <Label text="✓  Sesi tersimpan dengan aman di perangkat Anda."
+                                   styleClass="caption-text" wrapText="true"/>
+                        </HBox>
+
+                        <Button fx:id="loginButton"
+                                text="Masuk ke AksesSetara"
+                                onAction="#handleLogin"
+                                defaultButton="true"
+                                maxWidth="1.7976931348623157E308"
+                                styleClass="btn-primary">
+                            <graphic>
+                                <ProgressIndicator fx:id="loadingSpinner" prefWidth="18.0" prefHeight="18.0"
+                                                   visible="false" managed="false"/>
+                            </graphic>
+                        </Button>
+
+                        <VBox spacing="6.0" alignment="CENTER">
+                            <Hyperlink text="Belum punya akun? Daftar sekarang"
+                                       onAction="#handleGoToRegister"
+                                       accessibleText="Buka halaman pendaftaran akun baru"
+                                       styleClass="link-action"/>
+                            <Hyperlink text="Masuk sebagai admin · demo"
+                                       onAction="#handleFillAdminDemo"
+                                       accessibleText="Isi otomatis email akun admin"
+                                       styleClass="link-action"/>
+                        </VBox>
                     </VBox>
-                </VBox>
-            </StackPane>
-        </ScrollPane>
-    </center>
+                </StackPane>
+            </ScrollPane>
+        </center>
 
-    <bottom>
-        <HBox alignment="CENTER">
-            <padding>
-                <Insets top="8.0" right="24.0" bottom="18.0" left="24.0"/>
-            </padding>
-            <Label text="SDG 10  /  Mengurangi kesenjangan, membuka kesempatan." styleClass="caption-text"/>
-        </HBox>
-    </bottom>
-</BorderPane>
+        <bottom>
+            <VBox alignment="CENTER" spacing="12.0">
+                <padding>
+                    <Insets top="8.0" right="36.0" bottom="24.0" left="36.0"/>
+                </padding>
+                <Region styleClass="auth-divider" maxWidth="416.0"/>
+                <Label text="AksesSetara  /  Aplikasi Desktop" styleClass="auth-footer-muted"/>
+            </VBox>
+        </bottom>
+    </BorderPane>
+</HBox>
