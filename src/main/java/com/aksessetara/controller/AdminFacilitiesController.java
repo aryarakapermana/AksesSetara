@@ -11,6 +11,7 @@ import com.aksessetara.model.FacilityCategory;
 import com.aksessetara.service.FacilityService;
 import com.aksessetara.service.MapService;
 import com.aksessetara.util.AsyncUiRunner;
+import com.aksessetara.util.FeatureIconFactory;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -224,9 +225,12 @@ public class AdminFacilitiesController {
         featureStatusSelectors.clear();
         for (AccessibilityFeature feat : masterFeatures) {
             HBox row = new HBox(8.0);
+            row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+            javafx.scene.layout.StackPane iconBadge = FeatureIconFactory.createBadgeIcon(
+                    feat.getFeatureCode(), feat.getFeatureName());
             Label label = new Label(feat.getFeatureName());
             label.getStyleClass().add("caption-text");
-            label.setPrefWidth(135.0);
+            label.setPrefWidth(122.0);
 
             ComboBox<AvailabilityStatus> combo = new ComboBox<>(
                     FXCollections.observableArrayList(AvailabilityStatus.values()));
@@ -235,7 +239,7 @@ public class AdminFacilitiesController {
             HBox.setHgrow(combo, Priority.ALWAYS);
 
             featureStatusSelectors.put(feat.getFeatureId(), combo);
-            row.getChildren().addAll(label, combo);
+            row.getChildren().addAll(iconBadge, label, combo);
             featureMatrixBox.getChildren().add(row);
         }
     }

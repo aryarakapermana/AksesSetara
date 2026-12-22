@@ -835,6 +835,45 @@
     -fx-border-width: 0;
 }
 
+/* Accessibility Feature Vector Icons */
+.feature-icon-badge {
+    -fx-background-color: #EFEDF9;
+    -fx-background-radius: 7px;
+    -fx-border-color: rgba(96, 97, 182, 0.20);
+    -fx-border-width: 1px;
+    -fx-border-radius: 7px;
+}
+
+.feature-icon-glyph {
+    -fx-fill: #00105B;
+}
+
+.chip-toggle:selected .feature-icon-glyph {
+    -fx-fill: #FFFFFF;
+}
+
+.badge-available .feature-icon-glyph {
+    -fx-fill: #14532D;
+}
+
+.badge-unavailable .feature-icon-glyph {
+    -fx-fill: #7A1C1C;
+}
+
+.high-contrast .feature-icon-badge {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #000838;
+    -fx-border-width: 1.5px;
+}
+
+.high-contrast .feature-icon-glyph {
+    -fx-fill: #000838;
+}
+
+.high-contrast .chip-toggle:selected .feature-icon-glyph {
+    -fx-fill: #FFFFFF;
+}
+
 .high-contrast .auth-hero-subtitle,
 .high-contrast .auth-eyebrow,
 .high-contrast .auth-form-subtitle,

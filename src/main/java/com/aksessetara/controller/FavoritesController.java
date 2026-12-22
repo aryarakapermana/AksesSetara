@@ -10,6 +10,7 @@ import com.aksessetara.service.BookmarkService;
 import com.aksessetara.service.MapService;
 import com.aksessetara.util.AsyncUiRunner;
 import com.aksessetara.util.DistanceCalculator;
+import com.aksessetara.util.FeatureIconFactory;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -186,7 +187,10 @@ public class FavoritesController {
         int shown = 0;
         for (FacilityAccessibility item : available) {
             if (shown >= 4) break;
-            Label chip = new Label("✓ " + (item.getFeatureName() != null ? item.getFeatureName() : ""));
+            String featName = item.getFeatureName() != null ? item.getFeatureName() : "";
+            Label chip = new Label("✓ " + featName);
+            chip.setGraphic(FeatureIconFactory.createInlineIcon(item.getFeatureCode(), featName, 11.5));
+            chip.setGraphicTextGap(5.0);
             chip.getStyleClass().add("badge-available");
             featureChips.getChildren().add(chip);
             shown++;

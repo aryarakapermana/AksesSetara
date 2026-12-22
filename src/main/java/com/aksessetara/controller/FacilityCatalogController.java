@@ -14,6 +14,7 @@ import com.aksessetara.service.FacilityService;
 import com.aksessetara.service.MapService;
 import com.aksessetara.util.AsyncUiRunner;
 import com.aksessetara.util.DistanceCalculator;
+import com.aksessetara.util.FeatureIconFactory;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
@@ -112,7 +113,24 @@ public class FacilityCatalogController {
         cityCombo.setItems(FXCollections.observableArrayList(cities));
         cityCombo.getSelectionModel().selectFirst();
 
+        attachChipIcon(chipRamp, "RAMP");
+        attachChipIcon(chipLift, "LIFT");
+        attachChipIcon(chipToilet, "ACCESSIBLE_TOILET");
+        attachChipIcon(chipGuiding, "GUIDING_BLOCK");
+        attachChipIcon(chipBraille, "BRAILLE");
+        attachChipIcon(chipBisindo, "BISINDO");
+        attachChipIcon(chipAudioLoop, "AUDIO_LOOP");
+        attachChipIcon(chipRuangSela, "RUANG_SELA");
+
         loadData();
+    }
+
+    private static void attachChipIcon(ToggleButton chip, String featureCode) {
+        if (chip == null) {
+            return;
+        }
+        chip.setGraphic(FeatureIconFactory.createInlineIcon(featureCode, chip.getText(), 13.0));
+        chip.setGraphicTextGap(6.0);
     }
 
     public void setMainShellController(MainShellController mainShellController) {
@@ -335,6 +353,8 @@ public class FacilityCatalogController {
                 String featName = item.getFeatureName() != null ? item.getFeatureName() : "";
                 String prefix = status == AvailabilityStatus.AVAILABLE ? "✓ " : "× ";
                 Label chip = new Label(prefix + featName);
+                chip.setGraphic(FeatureIconFactory.createInlineIcon(item.getFeatureCode(), featName, 11.5));
+                chip.setGraphicTextGap(5.0);
                 chip.getStyleClass().add(status == AvailabilityStatus.AVAILABLE ? "badge-available" : "badge-unavailable");
                 badges.getChildren().add(chip);
                 a11yFeatureNames.add(featName + " " + status.getDisplayLabel());

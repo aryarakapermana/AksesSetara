@@ -17,6 +17,7 @@ import com.aksessetara.service.MapService;
 import com.aksessetara.service.PreferenceService;
 import com.aksessetara.util.AsyncUiRunner;
 import com.aksessetara.util.DistanceCalculator;
+import com.aksessetara.util.FeatureIconFactory;
 import com.google.gson.Gson;
 import javafx.animation.TranslateTransition;
 import javafx.collections.FXCollections;
@@ -846,6 +847,8 @@ public class DashboardMapsController {
         drawerFeaturesBox.getChildren().clear();
         for (FacilityAccessibility item : facility.getAccessibilityItems()) {
             HBox row = new HBox(8.0);
+            row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+            StackPane iconBadge = FeatureIconFactory.createBadgeIcon(item.getFeatureCode(), item.getFeatureName());
             Label nameLabel = new Label(safe(item.getFeatureName()));
             nameLabel.getStyleClass().add("body-text");
             Region spacer = new Region();
@@ -861,7 +864,7 @@ public class DashboardMapsController {
             } else {
                 badge.getStyleClass().add("badge-unknown");
             }
-            row.getChildren().addAll(nameLabel, spacer, badge);
+            row.getChildren().addAll(iconBadge, nameLabel, spacer, badge);
             drawerFeaturesBox.getChildren().add(row);
         }
 

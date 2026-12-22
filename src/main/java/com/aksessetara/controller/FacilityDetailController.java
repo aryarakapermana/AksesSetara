@@ -13,7 +13,9 @@ import com.aksessetara.service.BookmarkService;
 import com.aksessetara.service.MapService;
 import com.aksessetara.util.AsyncUiRunner;
 import com.aksessetara.util.DistanceCalculator;
+import com.aksessetara.util.FeatureIconFactory;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
@@ -22,6 +24,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
@@ -228,13 +231,16 @@ public class FacilityDetailController {
             return;
         }
         for (FacilityAccessibility item : facility.getAccessibilityItems()) {
-            HBox row = new HBox(12.0);
+            HBox row = new HBox(10.0);
+            row.setAlignment(Pos.CENTER_LEFT);
             row.setStyle("-fx-padding: 6 0; -fx-border-color: transparent transparent rgba(0,16,91,0.08) transparent;");
+
+            StackPane iconBadge = FeatureIconFactory.createBadgeIcon(item.getFeatureCode(), item.getFeatureName());
 
             String featName = item.getFeatureName() != null ? item.getFeatureName() : "-";
             Label featureName = new Label(featName);
             featureName.getStyleClass().add("body-text");
-            featureName.setPrefWidth(185.0);
+            featureName.setPrefWidth(165.0);
 
             AvailabilityStatus status = item.getAvailability() != null
                     ? item.getAvailability() : AvailabilityStatus.UNKNOWN;
@@ -259,7 +265,7 @@ public class FacilityDetailController {
             notes.getStyleClass().add("caption-text");
             notes.setWrapText(true);
 
-            row.getChildren().addAll(featureName, badge, spacer, notes);
+            row.getChildren().addAll(iconBadge, featureName, badge, spacer, notes);
             checklistContainer.getChildren().add(row);
         }
     }

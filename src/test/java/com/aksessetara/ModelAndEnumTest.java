@@ -14,6 +14,7 @@ import com.aksessetara.model.PresencePoint;
 import com.aksessetara.model.User;
 import com.aksessetara.service.DisplayAccessibilityManager;
 import com.aksessetara.service.ProfileAvatarService;
+import com.aksessetara.util.FeatureIconFactory;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
@@ -145,5 +146,24 @@ class ModelAndEnumTest {
                 });
             }
         }
+    }
+
+    @Test
+    void featureIconFactoryResolvesDistinctSvgPathsForAllEightFeatures() {
+        String[] codes = {
+                "RAMP", "LIFT", "ACCESSIBLE_TOILET", "GUIDING_BLOCK",
+                "BRAILLE", "AUDIO_LOOP", "BISINDO", "RUANG_SELA"
+        };
+        java.util.Set<String> uniquePaths = new java.util.HashSet<>();
+        for (String code : codes) {
+            String path = FeatureIconFactory.resolvePathData(code, null);
+            assertNotNull(path);
+            assertFalse(path.isBlank());
+            uniquePaths.add(path);
+        }
+        assertEquals(8, uniquePaths.size());
+        assertEquals(FeatureIconFactory.resolvePathData("RAMP", null),
+                FeatureIconFactory.resolvePathData("", "Jalur landai / Ramp"));
+        assertFalse(FeatureIconFactory.resolvePathData(null, "Fitur Baru").isBlank());
     }
 }
