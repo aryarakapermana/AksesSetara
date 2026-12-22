@@ -3,6 +3,7 @@ package com.aksessetara.navigation;
 import com.aksessetara.config.AppConfig;
 import com.aksessetara.service.DisplayAccessibilityManager;
 import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -84,9 +85,10 @@ public class ViewNavigator {
                 root.setOpacity(1.0);
             } else {
                 root.setOpacity(0.0);
-                FadeTransition fade = new FadeTransition(Duration.millis(220), root);
+                FadeTransition fade = new FadeTransition(Duration.millis(260), root);
                 fade.setFromValue(0.0);
                 fade.setToValue(1.0);
+                fade.setInterpolator(Interpolator.SPLINE(0.22, 1.0, 0.36, 1.0));
                 fade.play();
             }
         } catch (IOException e) {

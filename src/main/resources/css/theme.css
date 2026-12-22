@@ -146,9 +146,14 @@
     -fx-padding: 12px 14px;
 }
 
+.input-field:hover {
+    -fx-border-color: rgba(96, 97, 182, 0.65);
+}
+
 .input-field:focused {
     -fx-border-color: #6061B6;
     -fx-border-width: 2px;
+    -fx-effect: dropshadow(gaussian, rgba(96, 97, 182, 0.14), 8, 0, 0, 0);
 }
 
 .input-combo {
@@ -187,6 +192,12 @@
 
 .password-container:hover {
     -fx-border-color: #6061B6;
+}
+
+.password-container-focused {
+    -fx-border-color: #6061B6;
+    -fx-border-width: 2px;
+    -fx-effect: dropshadow(gaussian, rgba(96, 97, 182, 0.14), 8, 0, 0, 0);
 }
 
 .password-inner {
@@ -680,7 +691,8 @@
 .high-contrast .btn-secondary,
 .high-contrast .chip-toggle,
 .high-contrast .input-field,
-.high-contrast .input-combo {
+.high-contrast .input-combo,
+.high-contrast .password-container {
     -fx-border-color: #000838;
     -fx-border-width: 2px;
 }
@@ -788,6 +800,11 @@
     -fx-font-size: 15px;
 }
 
+.auth-form-helper {
+    -fx-text-fill: #3D4263;
+    -fx-font-size: 13px;
+}
+
 .auth-reassurance {
     -fx-background-color: #F2F0F9;
     -fx-background-radius: 8px;
@@ -814,7 +831,7 @@
 }
 
 .high-contrast .auth-split-left {
-    -fx-background-color: #FFFFFF;
+    -fx-background-color: #F4F2FC;
     -fx-border-color: transparent #000838 transparent transparent;
     -fx-border-width: 0 2px 0 0;
 }
@@ -822,6 +839,7 @@
 .high-contrast .auth-hero-subtitle,
 .high-contrast .auth-eyebrow,
 .high-contrast .auth-form-subtitle,
+.high-contrast .auth-form-helper,
 .high-contrast .auth-footer-accent,
 .high-contrast .auth-footer-muted {
     -fx-text-fill: #000838;

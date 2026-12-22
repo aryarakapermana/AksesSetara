@@ -23,15 +23,15 @@
       styleClass="auth-split-right"
       prefWidth="1280.0" prefHeight="800.0">
 
-    <!-- Left Introductory Panel (550px fixed proportion on 1280px, soft lavender #EFEDF9) -->
-    <VBox styleClass="auth-split-left" minWidth="440.0" prefWidth="550.0" maxWidth="580.0" HBox.hgrow="SOMETIMES">
+    <!-- Left Introductory Panel (soft lavender #EFEDF9, responsive on 1280px & 1920px) -->
+    <VBox styleClass="auth-split-left" minWidth="420.0" prefWidth="550.0" maxWidth="740.0" HBox.hgrow="SOMETIMES">
         <padding>
-            <Insets top="64.0" right="42.0" bottom="24.0" left="48.0"/>
+            <Insets top="64.0" right="44.0" bottom="24.0" left="52.0"/>
         </padding>
 
-        <VBox spacing="14.0">
+        <VBox fx:id="heroCopyBox" spacing="14.0">
             <padding>
-                <Insets left="8.0" right="8.0"/>
+                <Insets left="6.0" right="6.0"/>
             </padding>
             <Label text="Kota untuk&#10;semua." styleClass="auth-hero-title" wrapText="true"/>
             <Label text="Temukan ruang publik yang aksesibel dan kenali fasilitasnya sebelum berangkat."
@@ -40,8 +40,8 @@
 
         <Region VBox.vgrow="ALWAYS"/>
 
-        <StackPane alignment="CENTER">
-            <ImageView fitWidth="470.0" fitHeight="366.0" preserveRatio="true" smooth="true"
+        <StackPane fx:id="heroIllustrationBox" alignment="CENTER">
+            <ImageView fitWidth="480.0" fitHeight="374.0" preserveRatio="true" smooth="true"
                        accessibleText="Ilustrasi ruang publik inklusif dengan pengguna kursi roda, tunanetra bertongkat, dan teman tuli di depan gedung ramah akses">
                 <image>
                     <Image url="@../images/login-illustration.png"/>
@@ -84,7 +84,7 @@
                         <Insets top="12.0" right="36.0" bottom="12.0" left="36.0"/>
                     </padding>
 
-                    <VBox maxWidth="416.0" maxHeight="-Infinity" spacing="13.0">
+                    <VBox fx:id="formContainer" maxWidth="424.0" maxHeight="-Infinity" spacing="13.0">
                         <VBox spacing="4.0">
                             <Label text="SELAMAT DATANG KEMBALI" styleClass="auth-eyebrow"/>
                             <Label text="Masuk ke akun" styleClass="auth-form-title" wrapText="true"/>
@@ -105,7 +105,7 @@
 
                         <VBox spacing="6.0">
                             <Label text="Kata sandi" styleClass="field-label"/>
-                            <HBox styleClass="password-container" alignment="CENTER_LEFT">
+                            <HBox fx:id="passwordContainer" styleClass="password-container" alignment="CENTER_LEFT">
                                 <StackPane HBox.hgrow="ALWAYS">
                                     <PasswordField fx:id="passwordField" promptText="Masukkan kata sandi"
                                                    styleClass="password-inner" accessibleText="Kolom kata sandi"/>
