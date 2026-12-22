@@ -122,8 +122,7 @@
         <!-- Quick Panel + Slide-Over Drawers Container -->
         <StackPane prefWidth="346.0" minWidth="300.0" maxWidth="366.0">
             <!-- Default Quick Panel -->
-            <ScrollPane fitToWidth="true"
-                        style="-fx-background-color: transparent; -fx-background: transparent;">
+            <ScrollPane fitToWidth="true" styleClass="scroll-transparent">
                 <VBox fx:id="quickPanel" styleClass="card-surface" spacing="12.0">
                     <padding>
                         <Insets top="18.0" right="18.0" bottom="18.0" left="18.0"/>
@@ -216,8 +215,12 @@
                         <Label fx:id="drawerFacilityCoordAccuracy" text="⌖  Koordinat lokasi terpetakan" styleClass="caption-text"/>
                     </VBox>
 
-                    <Label text="Fitur aksesibilitas" styleClass="heading-md"/>
-                    <VBox fx:id="drawerFeaturesBox" spacing="8.0"/>
+                    <VBox spacing="3.0">
+                        <Label text="Fitur aksesibilitas" styleClass="heading-md"/>
+                        <Label text="✓ Tersedia  •  × Tidak ada  •  ? Belum ada data (klik)"
+                               styleClass="feature-legend-caption" wrapText="true"/>
+                    </VBox>
+                    <VBox fx:id="drawerFeaturesBox" spacing="0.0" styleClass="drawer-feature-list"/>
 
                     <VBox styleClass="disclaimer-box" spacing="4.0">
                         <Label text="⚠  Rute pejalan kaki umum (OSRM) belum menjamin jalur bebas tangga. Periksa fitur di atas."

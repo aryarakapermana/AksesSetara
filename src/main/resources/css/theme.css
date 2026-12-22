@@ -885,8 +885,198 @@
     -fx-background: #FFFFFF;
 }
 
+.scroll-transparent {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
 .high-contrast .scroll-cream {
     -fx-background: #FFFFFF;
+}
+
+/* Compact Drawer Accessibility Feature List & Interactive Status Popover */
+.feature-legend-caption {
+    -fx-text-fill: #4B527A;
+    -fx-font-size: 11.5px;
+}
+
+.drawer-feature-list {
+    -fx-background-color: #FFFFFF;
+}
+
+.drawer-feature-row {
+    -fx-padding: 8px 6px;
+    -fx-background-color: transparent;
+    -fx-background-radius: 8px;
+    -fx-border-color: transparent transparent rgba(0, 16, 91, 0.08) transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-cursor: hand;
+}
+
+.drawer-feature-row-last {
+    -fx-border-width: 0;
+}
+
+.drawer-feature-row:hover {
+    -fx-background-color: #F6F4FB;
+}
+
+.drawer-feature-row-active,
+.drawer-feature-row-active:hover {
+    -fx-background-color: #EFEBF8;
+}
+
+.drawer-feature-row .feature-icon-badge {
+    -fx-background-color: #F1EFF9;
+    -fx-background-radius: 14px;
+    -fx-border-color: rgba(96, 97, 182, 0.16);
+    -fx-border-radius: 14px;
+}
+
+.drawer-feature-name {
+    -fx-text-fill: #00105B;
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+}
+
+.status-dot-btn {
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-border-width: 1.25px;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 0;
+    -fx-alignment: center;
+    -fx-cursor: hand;
+}
+
+.status-dot-available {
+    -fx-background-color: #E6F4EC;
+    -fx-text-fill: #146C43;
+    -fx-border-color: rgba(20, 108, 67, 0.28);
+}
+
+.status-dot-available:hover,
+.status-dot-available.status-dot-active {
+    -fx-background-color: #D4EDDF;
+    -fx-border-color: #146C43;
+    -fx-border-width: 1.75px;
+}
+
+.status-dot-unavailable {
+    -fx-background-color: #FCE8E8;
+    -fx-text-fill: #9E1C1C;
+    -fx-border-color: rgba(158, 28, 28, 0.28);
+}
+
+.status-dot-unavailable:hover,
+.status-dot-unavailable.status-dot-active {
+    -fx-background-color: #F8D4D4;
+    -fx-border-color: #9E1C1C;
+    -fx-border-width: 1.75px;
+}
+
+.status-dot-unknown {
+    -fx-background-color: #FEF5DC;
+    -fx-text-fill: #8A5300;
+    -fx-border-color: rgba(186, 128, 12, 0.36);
+}
+
+.status-dot-unknown:hover,
+.status-dot-unknown.status-dot-active {
+    -fx-background-color: #FDE9B2;
+    -fx-border-color: #C78A0A;
+    -fx-border-width: 1.75px;
+}
+
+.status-dot-btn:focused {
+    -fx-border-color: #00105B;
+    -fx-border-width: 2px;
+}
+
+/* Dark Navy Popover Card for Accessibility Status Detail */
+.feature-popover-card {
+    -fx-background-color: #0F1D52;
+    -fx-background-radius: 10px;
+    -fx-border-color: rgba(201, 181, 224, 0.35);
+    -fx-border-width: 1px;
+    -fx-border-radius: 10px;
+    -fx-padding: 10px 13px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 10, 48, 0.32), 16, 0.12, 0, 5);
+}
+
+.feature-popover-title {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+}
+
+.feature-popover-body {
+    -fx-text-fill: #E6E9F8;
+    -fx-font-size: 12px;
+    -fx-line-spacing: 1.5px;
+}
+
+.feature-popover-dot {
+    -fx-background-radius: 999px;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+    -fx-min-width: 18px;
+    -fx-pref-width: 18px;
+    -fx-max-width: 18px;
+    -fx-min-height: 18px;
+    -fx-pref-height: 18px;
+    -fx-max-height: 18px;
+}
+
+.feature-popover-dot-available {
+    -fx-background-color: #2E9B63;
+    -fx-text-fill: #FFFFFF;
+}
+
+.feature-popover-dot-unavailable {
+    -fx-background-color: #D64545;
+    -fx-text-fill: #FFFFFF;
+}
+
+.feature-popover-dot-unknown {
+    -fx-background-color: #E3A72F;
+    -fx-text-fill: #00105B;
+}
+
+.feature-popover-caret {
+    -fx-fill: #0F1D52;
+}
+
+.high-contrast .feature-legend-caption {
+    -fx-text-fill: #000838;
+}
+
+.high-contrast .status-dot-btn {
+    -fx-border-width: 1.75px;
+}
+
+.high-contrast .feature-popover-card {
+    -fx-background-color: #000838;
+    -fx-border-color: #FFFFFF;
+    -fx-border-width: 1.5px;
+}
+
+.high-contrast .feature-popover-caret {
+    -fx-fill: #000838;
+}
+
+.large-text .drawer-feature-name {
+    -fx-font-size: 15.5px;
+}
+
+.large-text .feature-popover-title {
+    -fx-font-size: 14px;
+}
+
+.large-text .feature-popover-body {
+    -fx-font-size: 13.5px;
 }
 
 .high-contrast .auth-hero-subtitle,

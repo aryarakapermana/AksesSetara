@@ -20,10 +20,15 @@ import com.aksessetara.util.AsyncUiRunner;
 import com.aksessetara.util.DistanceCalculator;
 import com.aksessetara.util.FeatureIconFactory;
 import com.google.gson.Gson;
+import javafx.animation.FadeTransition;
 import javafx.animation.TranslateTransition;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Worker;
 import javafx.fxml.FXML;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.AccessibleRole;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
@@ -38,8 +43,12 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Polygon;
 import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
+import javafx.stage.Popup;
+import javafx.stage.Screen;
+import javafx.stage.Window;
 import javafx.util.Duration;
 import netscape.javascript.JSObject;
 
@@ -131,6 +140,11 @@ public class DashboardMapsController {
     private Facility nearestFacility;
     private Facility selectedFacility;
     private PresencePoint selectedPresence;
+    private Popup activeFeaturePopover;
+    private HBox activeFeatureRow;
+    private Button activeFeatureDotBtn;
+    private Button lastPopoverAnchorBtn;
+    private long lastPopoverHiddenAtMs;
 
     // Bridge instance must stay strongly referenced so WebView JS callbacks are never garbage-collected
     private final JsBridge jsBridge = new JsBridge();
@@ -154,6 +168,9 @@ public class DashboardMapsController {
             if (isAdmin) {
                 toggleProfileMatchBtn.setSelected(false);
             }
+        }
+        if (facilityDrawer != null) {
+            facilityDrawer.vvalueProperty().addListener((obs, oldVal, newVal) -> hideActiveFeaturePopover());
         }
 
         cityCombo.setItems(FXCollections.observableArrayList(MapService.CITY_PRESETS.keySet()));
@@ -851,6 +868,7 @@ public class DashboardMapsController {
 
     @FXML
     private void handleCloseDrawers() {
+        hideActiveFeaturePopover();
         facilityDrawer.setVisible(false);
         facilityDrawer.setManaged(false);
         presenceDrawer.setVisible(false);
@@ -922,33 +940,270 @@ public class DashboardMapsController {
         }
         syncDrawerFavoriteButton(facility);
 
+        hideActiveFeaturePopover();
         drawerFeaturesBox.getChildren().clear();
-        for (FacilityAccessibility item : facility.getAccessibilityItems()) {
-            HBox row = new HBox(8.0);
-            row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-            StackPane iconBadge = FeatureIconFactory.createBadgeIcon(item.getFeatureCode(), item.getFeatureName());
-            Label nameLabel = new Label(safe(item.getFeatureName()));
-            nameLabel.getStyleClass().add("body-text");
-            Region spacer = new Region();
-            HBox.setHgrow(spacer, Priority.ALWAYS);
-
-            AvailabilityStatus status = item.getAvailability() != null
-                    ? item.getAvailability() : AvailabilityStatus.UNKNOWN;
-            Label badge = new Label(status.getBadgeText());
-            if (status == AvailabilityStatus.AVAILABLE) {
-                badge.getStyleClass().add("badge-available");
-            } else if (status == AvailabilityStatus.UNAVAILABLE) {
-                badge.getStyleClass().add("badge-unavailable");
-            } else {
-                badge.getStyleClass().add("badge-unknown");
-            }
-            row.getChildren().addAll(iconBadge, nameLabel, spacer, badge);
-            drawerFeaturesBox.getChildren().add(row);
+        List<FacilityAccessibility> items = facility.getAccessibilityItems();
+        for (int i = 0; i < items.size(); i++) {
+            FacilityAccessibility item = items.get(i);
+            boolean isLast = (i == items.size() - 1);
+            drawerFeaturesBox.getChildren().add(buildDrawerFeatureRow(item, isLast));
         }
 
         presenceDrawer.setVisible(false);
         presenceDrawer.setManaged(false);
         slideInNode(facilityDrawer);
+    }
+
+    private HBox buildDrawerFeatureRow(FacilityAccessibility item, boolean isLast) {
+        String featureName = safe(item.getFeatureName());
+        AvailabilityStatus status = item.getAvailability() != null
+                ? item.getAvailability() : AvailabilityStatus.UNKNOWN;
+
+        HBox row = new HBox(10.0);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().add("drawer-feature-row");
+        if (isLast) {
+            row.getStyleClass().add("drawer-feature-row-last");
+        }
+
+        StackPane iconBadge = FeatureIconFactory.createBadgeIcon(item.getFeatureCode(), featureName);
+        iconBadge.setMinSize(28.0, 28.0);
+        iconBadge.setPrefSize(28.0, 28.0);
+        iconBadge.setMaxSize(28.0, 28.0);
+
+        Label nameLabel = new Label(featureName);
+        nameLabel.getStyleClass().add("drawer-feature-name");
+        nameLabel.setMinWidth(0.0);
+        nameLabel.setMaxWidth(Double.MAX_VALUE);
+        nameLabel.setWrapText(true);
+        HBox.setHgrow(nameLabel, Priority.ALWAYS);
+
+        Button statusBtn = new Button(resolveStatusSymbol(status));
+        statusBtn.setMinSize(26.0, 26.0);
+        statusBtn.setPrefSize(26.0, 26.0);
+        statusBtn.setMaxSize(26.0, 26.0);
+        statusBtn.getStyleClass().addAll("status-dot-btn", resolveStatusDotClass(status));
+        statusBtn.setAccessibleText(featureName + ": " + resolveStatusTitle(status)
+                + ". Tekan untuk melihat keterangan lengkap.");
+        statusBtn.setOnAction(e -> {
+            e.consume();
+            toggleFeaturePopover(row, statusBtn, item, status);
+        });
+
+        row.setOnMouseClicked(e -> {
+            if (!isInsideNode(e.getTarget(), statusBtn)) {
+                toggleFeaturePopover(row, statusBtn, item, status);
+            }
+        });
+
+        row.getChildren().addAll(iconBadge, nameLabel, statusBtn);
+        return row;
+    }
+
+    private static boolean isInsideNode(Object target, javafx.scene.Node container) {
+        if (!(target instanceof javafx.scene.Node node)) {
+            return false;
+        }
+        for (javafx.scene.Node current = node; current != null; current = current.getParent()) {
+            if (current == container) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void toggleFeaturePopover(HBox row, Button anchorBtn,
+                                      FacilityAccessibility item, AvailabilityStatus status) {
+        boolean sameTargetOpen = activeFeaturePopover != null
+                && activeFeaturePopover.isShowing()
+                && activeFeatureDotBtn == anchorBtn;
+        boolean justAutoHidSameTarget = lastPopoverAnchorBtn == anchorBtn
+                && (System.currentTimeMillis() - lastPopoverHiddenAtMs) < 250L;
+        hideActiveFeaturePopover();
+        if (sameTargetOpen || justAutoHidSameTarget) {
+            lastPopoverAnchorBtn = null;
+            return;
+        }
+        if (anchorBtn == null || anchorBtn.getScene() == null || anchorBtn.getScene().getWindow() == null) {
+            return;
+        }
+        Window owner = anchorBtn.getScene().getWindow();
+        Bounds anchorBounds = anchorBtn.localToScreen(anchorBtn.getBoundsInLocal());
+        if (anchorBounds == null) {
+            return;
+        }
+
+        String featureName = safe(item.getFeatureName());
+        String statusTitle = resolveStatusTitle(status);
+        String detailText = buildFeatureStatusDescription(featureName, status, item.getNotes());
+
+        Label dot = new Label(resolveStatusSymbol(status));
+        dot.getStyleClass().addAll("feature-popover-dot", resolvePopoverDotClass(status));
+
+        Label titleLabel = new Label(statusTitle);
+        titleLabel.getStyleClass().add("feature-popover-title");
+
+        HBox header = new HBox(7.0, dot, titleLabel);
+        header.setAlignment(Pos.CENTER_LEFT);
+
+        Label bodyLabel = new Label(detailText);
+        bodyLabel.getStyleClass().add("feature-popover-body");
+        bodyLabel.setWrapText(true);
+        bodyLabel.setMaxWidth(214.0);
+
+        VBox card = new VBox(5.0, header, bodyLabel);
+        card.getStyleClass().add("feature-popover-card");
+        card.setMaxWidth(240.0);
+
+        Polygon caret = new Polygon(0.0, 0.0, 12.0, 0.0, 6.0, 6.0);
+        caret.getStyleClass().add("feature-popover-caret");
+        HBox caretBar = new HBox(caret);
+        caretBar.setAlignment(Pos.CENTER_RIGHT);
+        caretBar.setPadding(new Insets(0, 14, 0, 0));
+
+        VBox container = new VBox(0.0, card, caretBar);
+        container.setFillWidth(true);
+        if (getClass().getResource("/css/theme.css") != null) {
+            container.getStylesheets().add(getClass().getResource("/css/theme.css").toExternalForm());
+        }
+        if (displayManager != null) {
+            displayManager.applyToRoot(container);
+        }
+
+        Popup popup = new Popup();
+        popup.setAutoHide(true);
+        popup.setHideOnEscape(true);
+        popup.setAutoFix(false);
+        popup.getContent().add(container);
+
+        row.getStyleClass().add("drawer-feature-row-active");
+        anchorBtn.getStyleClass().add("status-dot-active");
+        this.activeFeaturePopover = popup;
+        this.activeFeatureRow = row;
+        this.activeFeatureDotBtn = anchorBtn;
+
+        popup.setOnHidden(e -> {
+            row.getStyleClass().remove("drawer-feature-row-active");
+            anchorBtn.getStyleClass().remove("status-dot-active");
+            if (activeFeaturePopover == popup) {
+                lastPopoverAnchorBtn = anchorBtn;
+                lastPopoverHiddenAtMs = System.currentTimeMillis();
+                activeFeaturePopover = null;
+                activeFeatureRow = null;
+                activeFeatureDotBtn = null;
+            }
+        });
+
+        // Show once so JavaFX computes exact wrapped height, then position cleanly above the clicked status dot
+        popup.show(owner, anchorBounds.getMinX(), anchorBounds.getMinY());
+        double popupW = Math.max(container.prefWidth(-1), popup.getWidth());
+        double popupH = Math.max(container.prefHeight(popupW), popup.getHeight());
+
+        Rectangle2D screenBounds = Screen.getScreensForRectangle(
+                anchorBounds.getMinX(), anchorBounds.getMinY(), 1, 1)
+                .stream()
+                .findFirst()
+                .map(Screen::getVisualBounds)
+                .orElse(Screen.getPrimary().getVisualBounds());
+
+        double targetX = anchorBounds.getMinX() + (anchorBounds.getWidth() / 2.0) - popupW + 20.0;
+        targetX = Math.max(screenBounds.getMinX() + 10.0,
+                Math.min(targetX, screenBounds.getMaxX() - popupW - 10.0));
+
+        double targetY = anchorBounds.getMinY() - popupH - 4.0;
+        if (targetY < screenBounds.getMinY() + 10.0) {
+            caret.setRotate(180.0);
+            container.getChildren().setAll(caretBar, card);
+            targetY = anchorBounds.getMaxY() + 4.0;
+        }
+
+        double caretRightPad = Math.max(8.0, Math.min(popupW - 22.0,
+                (targetX + popupW) - (anchorBounds.getMinX() + anchorBounds.getWidth() / 2.0) - 6.0));
+        caretBar.setPadding(new Insets(0, caretRightPad, 0, 0));
+
+        popup.setX(targetX);
+        popup.setY(targetY);
+
+        if (displayManager == null || !displayManager.isReduceMotion()) {
+            container.setOpacity(0.0);
+            FadeTransition fade = new FadeTransition(Duration.millis(140), container);
+            fade.setFromValue(0.0);
+            fade.setToValue(1.0);
+            fade.play();
+        }
+    }
+
+    private void hideActiveFeaturePopover() {
+        if (activeFeaturePopover != null) {
+            activeFeaturePopover.hide();
+        }
+        if (activeFeatureRow != null) {
+            activeFeatureRow.getStyleClass().remove("drawer-feature-row-active");
+            activeFeatureRow = null;
+        }
+        if (activeFeatureDotBtn != null) {
+            activeFeatureDotBtn.getStyleClass().remove("status-dot-active");
+            activeFeatureDotBtn = null;
+        }
+        activeFeaturePopover = null;
+    }
+
+    private static String resolveStatusSymbol(AvailabilityStatus status) {
+        if (status == AvailabilityStatus.AVAILABLE) {
+            return "✓";
+        }
+        if (status == AvailabilityStatus.UNAVAILABLE) {
+            return "×";
+        }
+        return "?";
+    }
+
+    private static String resolveStatusTitle(AvailabilityStatus status) {
+        if (status == AvailabilityStatus.AVAILABLE) {
+            return "Tersedia";
+        }
+        if (status == AvailabilityStatus.UNAVAILABLE) {
+            return "Tidak tersedia";
+        }
+        return "Belum ada data";
+    }
+
+    private static String resolveStatusDotClass(AvailabilityStatus status) {
+        if (status == AvailabilityStatus.AVAILABLE) {
+            return "status-dot-available";
+        }
+        if (status == AvailabilityStatus.UNAVAILABLE) {
+            return "status-dot-unavailable";
+        }
+        return "status-dot-unknown";
+    }
+
+    private static String resolvePopoverDotClass(AvailabilityStatus status) {
+        if (status == AvailabilityStatus.AVAILABLE) {
+            return "feature-popover-dot-available";
+        }
+        if (status == AvailabilityStatus.UNAVAILABLE) {
+            return "feature-popover-dot-unavailable";
+        }
+        return "feature-popover-dot-unknown";
+    }
+
+    public static String buildFeatureStatusDescription(String featureName,
+                                                       AvailabilityStatus status,
+                                                       String notes) {
+        if (notes != null && !notes.isBlank()) {
+            return notes.trim();
+        }
+        String label = (featureName != null && !featureName.isBlank())
+                ? featureName.trim()
+                : "fitur ini";
+        if (status == AvailabilityStatus.AVAILABLE) {
+            return "Fasilitas " + label + " tersedia dan terverifikasi di lokasi ini.";
+        }
+        if (status == AvailabilityStatus.UNAVAILABLE) {
+            return "Fasilitas " + label + " tidak tersedia di lokasi ini.";
+        }
+        return "Ketersediaan " + label + " belum terverifikasi di lokasi ini.";
     }
 
     private void openPresenceDrawer(PresencePoint point) {

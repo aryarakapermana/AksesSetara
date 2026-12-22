@@ -2,7 +2,9 @@ package com.aksessetara;
 
 import com.aksessetara.api.OsmApiClient;
 import com.aksessetara.config.AppConfig;
+import com.aksessetara.controller.DashboardMapsController;
 import com.aksessetara.controller.SchematicMapView;
+import com.aksessetara.enums.AvailabilityStatus;
 import com.aksessetara.model.Facility;
 import com.aksessetara.repository.fallback.SimulationDataStore;
 import com.aksessetara.repository.fallback.SimulationFacilityRepository;
@@ -85,5 +87,26 @@ class MapAndFacilityServiceTest {
         assertEquals(targetLng, world[1], 1e-7);
         assertEquals("+", SchematicMapView.symbolForCategory("Rumah Sakit"));
         assertEquals("🌳", SchematicMapView.symbolForCategory("Ruang Publik"));
+    }
+
+    @Test
+    void drawerFeatureStatusPopoverDescriptionUsesNotesOrClearFallback() {
+        assertEquals(
+                "Ketersediaan Informasi Braille belum terverifikasi di lokasi ini.",
+                DashboardMapsController.buildFeatureStatusDescription(
+                        "Informasi Braille", AvailabilityStatus.UNKNOWN, ""));
+        assertEquals(
+                "Fasilitas Ramp tersedia dan terverifikasi di lokasi ini.",
+                DashboardMapsController.buildFeatureStatusDescription(
+                        "Ramp", AvailabilityStatus.AVAILABLE, null));
+        assertEquals(
+                "Fasilitas Lift tidak tersedia di lokasi ini.",
+                DashboardMapsController.buildFeatureStatusDescription(
+                        "Lift", AvailabilityStatus.UNAVAILABLE, "  "));
+        assertEquals(
+                "Ramp landai di pintu utara (kemiringan 5 derajat).",
+                DashboardMapsController.buildFeatureStatusDescription(
+                        "Ramp", AvailabilityStatus.AVAILABLE,
+                        "  Ramp landai di pintu utara (kemiringan 5 derajat).  "));
     }
 }
