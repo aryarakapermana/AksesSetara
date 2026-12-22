@@ -92,10 +92,6 @@
                         onAction="#handleOpenAdminFacilities"
                         accessibleText="Buka halaman Kelola Fasilitas Admin"
                         maxWidth="1.7976931348623157E308" styleClass="nav-item"/>
-                <Button fx:id="navAdminReportsButton" text="▤  Laporan &amp; Audit"
-                        onAction="#handleOpenAdminReports"
-                        accessibleText="Buka halaman Laporan dan Audit Lapangan Admin"
-                        maxWidth="1.7976931348623157E308" styleClass="nav-item"/>
             </VBox>
 
             <Region VBox.vgrow="ALWAYS"/>

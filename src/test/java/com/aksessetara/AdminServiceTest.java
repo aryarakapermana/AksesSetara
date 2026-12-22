@@ -2,15 +2,11 @@ package com.aksessetara;
 
 import com.aksessetara.enums.AccessibilityPreference;
 import com.aksessetara.enums.PublicationStatus;
-import com.aksessetara.enums.ReportStatus;
 import com.aksessetara.model.AccessibilityFeature;
 import com.aksessetara.model.Facility;
-import com.aksessetara.model.Report;
 import com.aksessetara.repository.fallback.SimulationAuthRepository;
 import com.aksessetara.repository.fallback.SimulationDataStore;
 import com.aksessetara.repository.fallback.SimulationFacilityRepository;
-import com.aksessetara.repository.fallback.SimulationReportRepository;
-import com.aksessetara.service.AdminReportService;
 import com.aksessetara.service.AuthService;
 import com.aksessetara.service.FacilityService;
 import com.aksessetara.service.SessionManager;
@@ -30,7 +26,7 @@ class AdminServiceTest {
     private SessionManager sessionManager;
     private AuthService authService;
     private SimulationDataStore store;
-    private AdminReportService adminReportService;
+    private FacilityService facilityService;
 
     @BeforeEach
     void setUp() {
@@ -38,7 +34,7 @@ class AdminServiceTest {
         sessionManager = new SessionManager(prefs);
         authService = new AuthService(new SimulationAuthRepository(), sessionManager);
         store = new SimulationDataStore();
-        adminReportService = new AdminReportService(new SimulationReportRepository(store), sessionManager);
+        facilityService = new FacilityService(new SimulationFacilityRepository(store), sessionManager);
     }
 
     @AfterEach
@@ -47,30 +43,20 @@ class AdminServiceTest {
     }
 
     @Test
-    void memberCannotAccessAdminReports() {
-        authService.register("Member Uji", "member-uji@example.com", "rahasia123", AccessibilityPreference.WHEELCHAIR);
-        CompletionException ex = assertThrows(CompletionException.class,
-                () -> adminReportService.getAllReportsAsync().join());
-        assertInstanceOf(SecurityException.class, ex.getCause());
-    }
-
-    @Test
-    void adminCanResolveAuditAndPublishFacilityAtomically() {
+    void adminCanPublishAndSaveFacilityDirectly() {
         authService.login("admin@aksessetara.id", "admin123", false);
 
-        Report updated = adminReportService.updateReportStatusAsync(
-                1L, ReportStatus.RESOLVED, "Terverifikasi lengkap oleh Admin", true).join();
-        assertEquals(ReportStatus.RESOLVED, updated.getStatus());
+        Facility rsBudi = facilityService.findByIdAsync(3L).join().orElseThrow();
+        rsBudi.setPublicationStatus(PublicationStatus.PUBLISHED);
+        Facility saved = facilityService.saveFacilityAsync(rsBudi).join();
 
-        SimulationFacilityRepository facRepo = new SimulationFacilityRepository(store);
-        Facility rsBudi = facRepo.findById(3L).orElseThrow();
-        assertEquals(PublicationStatus.PUBLISHED, rsBudi.getPublicationStatus());
-        assertFalse(adminReportService.getHistoryAsync(1L).join().isEmpty());
+        assertEquals(PublicationStatus.PUBLISHED, saved.getPublicationStatus());
+        assertEquals(PublicationStatus.PUBLISHED,
+                facilityService.findByIdAsync(3L).join().orElseThrow().getPublicationStatus());
     }
 
     @Test
     void memberCannotMutateFacilitiesAndAdminValidatesCoordinatesAndFeatureCode() {
-        FacilityService facilityService = new FacilityService(new SimulationFacilityRepository(store), sessionManager);
         authService.register("Member Uji", "member-fac@example.com", "rahasia123", AccessibilityPreference.WHEELCHAIR);
 
         Facility sample = new Facility();

@@ -4,14 +4,11 @@ import com.aksessetara.enums.AccessibilityPreference;
 import com.aksessetara.enums.AssistanceStatus;
 import com.aksessetara.enums.AvailabilityStatus;
 import com.aksessetara.enums.PublicationStatus;
-import com.aksessetara.enums.ReportStatus;
 import com.aksessetara.model.AccessibilityFeature;
 import com.aksessetara.model.Facility;
 import com.aksessetara.model.FacilityAccessibility;
 import com.aksessetara.model.FacilityCategory;
 import com.aksessetara.model.PresencePoint;
-import com.aksessetara.model.Report;
-import com.aksessetara.model.ReportStatusHistory;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -31,21 +28,16 @@ public final class SimulationDataStore {
     private final List<AccessibilityFeature> features = new CopyOnWriteArrayList<>();
     private final List<Facility> facilities = new CopyOnWriteArrayList<>();
     private final Map<String, PresencePoint> presencePoints = new ConcurrentHashMap<>();
-    private final List<Report> reports = new CopyOnWriteArrayList<>();
-    private final List<ReportStatusHistory> reportHistories = new CopyOnWriteArrayList<>();
 
     private final AtomicLong categorySeq = new AtomicLong(10);
     private final AtomicLong featureSeq = new AtomicLong(10);
     private final AtomicLong facilitySeq = new AtomicLong(10);
-    private final AtomicLong reportSeq = new AtomicLong(10);
-    private final AtomicLong historySeq = new AtomicLong(10);
 
     public SimulationDataStore() {
         seedCategories();
         seedFeatures();
         seedFacilities();
         seedPresencePoints();
-        seedAdminReports();
     }
 
     private void seedCategories() {
@@ -170,45 +162,6 @@ public final class SimulationDataStore {
                 -6.1972, 106.8255, AssistanceStatus.NEEDS_ASSISTANCE, "5 menit lalu"));
     }
 
-    private void seedAdminReports() {
-        Report r1 = new Report();
-        r1.setReportId(1);
-        r1.setUserId("usr-admin-001");
-        r1.setFacilityId(3);
-        r1.setFacilityName("RS Budi Kemuliaan");
-        r1.setReportType("VERIFIKASI_FASILITAS");
-        r1.setDescription("Audit kelengkapan lift dan toilet aksesibel sebelum status dipublikasikan.");
-        r1.setStatus(ReportStatus.IN_REVIEW);
-        r1.setAdminNote("Menunggu konfirmasi pengelola gedung lantai 2.");
-        r1.setReviewedBy("usr-admin-001");
-        r1.setCreatedAt(Instant.now().toString());
-        r1.setUpdatedAt(Instant.now().toString());
-        reports.add(r1);
-
-        Report r2 = new Report();
-        r2.setReportId(2);
-        r2.setUserId("usr-admin-001");
-        r2.setFacilityId(2);
-        r2.setFacilityName("Perpustakaan Jakarta");
-        r2.setReportType("AUDIT_LAPANGAN");
-        r2.setDescription("Pemeriksaan ulang status lift yang dilaporkan sedang dalam perbaikan.");
-        r2.setStatus(ReportStatus.SUBMITTED);
-        r2.setAdminNote("Dijadwalkan kunjungan lapangan minggu ini.");
-        r2.setCreatedAt(Instant.now().toString());
-        r2.setUpdatedAt(Instant.now().toString());
-        reports.add(r2);
-
-        ReportStatusHistory h1 = new ReportStatusHistory();
-        h1.setHistoryId(1);
-        h1.setReportId(1);
-        h1.setChangedBy("usr-admin-001");
-        h1.setOldStatus(ReportStatus.SUBMITTED);
-        h1.setNewStatus(ReportStatus.IN_REVIEW);
-        h1.setNote("Mulai verifikasi lapangan oleh Admin.");
-        h1.setChangedAt(Instant.now().toString());
-        reportHistories.add(h1);
-    }
-
     private static Facility createFacility(long id, long catId, String catName, String name, String address,
                                            String city, String desc, String phone, double lat, double lng,
                                            PublicationStatus status, List<FacilityAccessibility> items) {
@@ -323,38 +276,5 @@ public final class SimulationDataStore {
         }
         presencePoints.put(hash, new PresencePoint(
                 hash, preference, latitude, longitude, assistanceStatus, "Diperbarui sekarang"));
-    }
-
-    public List<Report> getReports() {
-        return new ArrayList<>(reports);
-    }
-
-    public Report saveReport(Report report) {
-        if (report.getReportId() <= 0) {
-            report.setReportId(reportSeq.incrementAndGet());
-            report.setCreatedAt(Instant.now().toString());
-            report.setUpdatedAt(Instant.now().toString());
-            reports.add(0, report);
-            return report;
-        }
-        report.setUpdatedAt(Instant.now().toString());
-        for (int i = 0; i < reports.size(); i++) {
-            if (reports.get(i).getReportId() == report.getReportId()) {
-                reports.set(i, report);
-                return report;
-            }
-        }
-        reports.add(0, report);
-        return report;
-    }
-
-    public List<ReportStatusHistory> getHistoriesForReport(long reportId) {
-        return reportHistories.stream().filter(h -> h.getReportId() == reportId).toList();
-    }
-
-    public void addHistory(ReportStatusHistory history) {
-        history.setHistoryId(historySeq.incrementAndGet());
-        history.setChangedAt(Instant.now().toString());
-        reportHistories.add(0, history);
     }
 }

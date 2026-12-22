@@ -8,16 +8,12 @@ import com.aksessetara.repository.fallback.SimulationAuthRepository;
 import com.aksessetara.repository.fallback.SimulationDataStore;
 import com.aksessetara.repository.fallback.SimulationFacilityRepository;
 import com.aksessetara.repository.fallback.SimulationPresenceRepository;
-import com.aksessetara.repository.fallback.SimulationReportRepository;
 import com.aksessetara.repository.interfaces.AuthRepository;
 import com.aksessetara.repository.interfaces.FacilityRepository;
 import com.aksessetara.repository.interfaces.PresenceRepository;
-import com.aksessetara.repository.interfaces.ReportRepository;
 import com.aksessetara.repository.supabase.SupabaseAuthRepository;
 import com.aksessetara.repository.supabase.SupabaseFacilityRepository;
 import com.aksessetara.repository.supabase.SupabasePresenceRepository;
-import com.aksessetara.repository.supabase.SupabaseReportRepository;
-import com.aksessetara.service.AdminReportService;
 import com.aksessetara.service.AuthService;
 import com.aksessetara.service.DisplayAccessibilityManager;
 import com.aksessetara.service.FacilityService;
@@ -42,13 +38,11 @@ public final class AppContext {
     private final AuthRepository authRepository;
     private final FacilityRepository facilityRepository;
     private final PresenceRepository presenceRepository;
-    private final ReportRepository reportRepository;
     private final OsmApiClient osmApiClient;
     private final AuthService authService;
     private final FacilityService facilityService;
     private final MapService mapService;
     private final PreferenceService preferenceService;
-    private final AdminReportService adminReportService;
     private final ViewNavigator navigator;
 
     private AppContext(ViewNavigator navigator) {
@@ -64,19 +58,16 @@ public final class AppContext {
 
         SimulationFacilityRepository simFac = new SimulationFacilityRepository(simulationDataStore);
         SimulationPresenceRepository simPres = new SimulationPresenceRepository(simulationDataStore);
-        SimulationReportRepository simRep = new SimulationReportRepository(simulationDataStore);
 
         if (supabaseConfig.isConfigured()) {
             SupabaseHttpClient http = new SupabaseHttpClient(supabaseConfig);
             this.authRepository = new SupabaseAuthRepository(new AuthApiClient(http));
             this.facilityRepository = new SupabaseFacilityRepository(http, sessionManager, simFac);
             this.presenceRepository = new SupabasePresenceRepository(http, sessionManager, simPres);
-            this.reportRepository = new SupabaseReportRepository(http, sessionManager, simRep);
         } else {
             this.authRepository = new SimulationAuthRepository();
             this.facilityRepository = simFac;
             this.presenceRepository = simPres;
-            this.reportRepository = simRep;
         }
 
         this.osmApiClient = new OsmApiClient();
@@ -84,7 +75,6 @@ public final class AppContext {
         this.facilityService = new FacilityService(facilityRepository, sessionManager);
         this.mapService = new MapService(facilityRepository, presenceRepository, osmApiClient);
         this.preferenceService = new PreferenceService(presenceRepository, sessionManager, mapService);
-        this.adminReportService = new AdminReportService(reportRepository, sessionManager);
     }
 
     public static synchronized void initialize(ViewNavigator navigator) {
@@ -132,10 +122,6 @@ public final class AppContext {
 
     public PreferenceService getPreferenceService() {
         return preferenceService;
-    }
-
-    public AdminReportService getAdminReportService() {
-        return adminReportService;
     }
 
     public ViewNavigator getNavigator() {

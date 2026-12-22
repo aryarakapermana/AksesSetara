@@ -60,7 +60,6 @@ public class MainShellController {
     @FXML private Button navCatalogButton;
     @FXML private Button navPrefsButton;
     @FXML private Button navAdminFacilitiesButton;
-    @FXML private Button navAdminReportsButton;
     @FXML private StackPane contentArea;
 
     private ProfileAvatarService avatarService;
@@ -459,14 +458,6 @@ public class MainShellController {
         loadWorkspaceView("/fxml/admin-facilities.fxml", navAdminFacilitiesButton);
     }
 
-    @FXML
-    public void handleOpenAdminReports() {
-        if (!isCurrentUserAdmin()) {
-            return;
-        }
-        loadWorkspaceView("/fxml/admin-reports.fxml", navAdminReportsButton);
-    }
-
     private boolean isCurrentUserAdmin() {
         return AppContext.getInstance().getAuthService().getCurrentSession()
                 .map(UserSession::getUser)
@@ -546,7 +537,7 @@ public class MainShellController {
     private void setActiveNav(Button activeButton) {
         List<Button> buttons = List.of(
                 navMapsButton, navCatalogButton, navPrefsButton,
-                navAdminFacilitiesButton, navAdminReportsButton
+                navAdminFacilitiesButton
         );
         for (Button btn : buttons) {
             if (btn == null) {

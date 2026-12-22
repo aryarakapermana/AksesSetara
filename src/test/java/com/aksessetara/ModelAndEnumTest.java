@@ -7,12 +7,10 @@ import com.aksessetara.enums.AvailabilityStatus;
 import com.aksessetara.enums.CoordinateAccuracy;
 import com.aksessetara.enums.DataConfidence;
 import com.aksessetara.enums.PublicationStatus;
-import com.aksessetara.enums.ReportStatus;
 import com.aksessetara.enums.UserRole;
 import com.aksessetara.model.Facility;
 import com.aksessetara.model.FacilityAccessibility;
 import com.aksessetara.model.PresencePoint;
-import com.aksessetara.model.Report;
 import com.aksessetara.model.User;
 import com.aksessetara.service.DisplayAccessibilityManager;
 import com.aksessetara.service.ProfileAvatarService;
@@ -51,7 +49,6 @@ class ModelAndEnumTest {
         assertEquals(DataConfidence.PARTIAL, DataConfidence.fromString("PARTIAL"));
         assertEquals(PublicationStatus.PENDING, PublicationStatus.fromString(""));
         assertEquals(AssistanceStatus.NEEDS_ASSISTANCE, AssistanceStatus.fromString("needs_assistance"));
-        assertEquals(ReportStatus.SUBMITTED, ReportStatus.fromString(null));
         assertEquals(AccessibilityPreference.LOW_VISION,
                 AccessibilityPreference.fromString("Low vision / penglihatan rendah"));
     }
@@ -109,14 +106,10 @@ class ModelAndEnumTest {
     }
 
     @Test
-    void presencePointAndReportPreserveDefaults() {
+    void presencePointPreservesDefaults() {
         PresencePoint point = new PresencePoint("hash-1", null, -6.1918, 106.8231, null, "now");
         assertEquals(AccessibilityPreference.WHEELCHAIR, point.getAccessibilityPreference());
         assertEquals(AssistanceStatus.NONE, point.getAssistanceStatus());
-
-        Report report = new Report();
-        report.setStatus(null);
-        assertEquals(ReportStatus.SUBMITTED, report.getStatus());
     }
 
     @Test

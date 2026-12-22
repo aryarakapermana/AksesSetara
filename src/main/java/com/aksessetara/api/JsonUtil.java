@@ -6,14 +6,11 @@ import com.aksessetara.enums.AvailabilityStatus;
 import com.aksessetara.enums.CoordinateAccuracy;
 import com.aksessetara.enums.DataConfidence;
 import com.aksessetara.enums.PublicationStatus;
-import com.aksessetara.enums.ReportStatus;
 import com.aksessetara.model.AccessibilityFeature;
 import com.aksessetara.model.Facility;
 import com.aksessetara.model.FacilityAccessibility;
 import com.aksessetara.model.FacilityCategory;
 import com.aksessetara.model.PresencePoint;
-import com.aksessetara.model.Report;
-import com.aksessetara.model.ReportStatusHistory;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -143,58 +140,6 @@ public final class JsonUtil {
                     AssistanceStatus.fromString(str(o, "assistance_status")),
                     str(o, "updated_at")
             ));
-        }
-        return list;
-    }
-
-    public static List<Report> parseReports(String json) {
-        List<Report> list = new ArrayList<>();
-        JsonArray arr = parseArray(json);
-        for (JsonElement el : arr) {
-            if (el.isJsonObject()) {
-                list.add(parseReport(el.getAsJsonObject()));
-            }
-        }
-        return list;
-    }
-
-    public static Report parseReport(JsonObject o) {
-        Report r = new Report();
-        if (o == null) {
-            return r;
-        }
-        r.setReportId(longVal(o, "report_id"));
-        r.setUserId(str(o, "user_id"));
-        r.setFacilityId(longVal(o, "facility_id"));
-        if (o.has("facilities") && o.get("facilities").isJsonObject()) {
-            r.setFacilityName(str(o.getAsJsonObject("facilities"), "facility_name"));
-        }
-        r.setReportType(str(o, "report_type"));
-        r.setDescription(str(o, "description"));
-        r.setStatus(ReportStatus.fromString(str(o, "status")));
-        r.setAdminNote(str(o, "admin_note"));
-        r.setReviewedBy(str(o, "reviewed_by"));
-        r.setCreatedAt(str(o, "created_at"));
-        r.setUpdatedAt(str(o, "updated_at"));
-        return r;
-    }
-
-    public static List<ReportStatusHistory> parseReportHistories(String json) {
-        List<ReportStatusHistory> list = new ArrayList<>();
-        JsonArray arr = parseArray(json);
-        for (JsonElement el : arr) {
-            if (!el.isJsonObject()) continue;
-            JsonObject o = el.getAsJsonObject();
-            ReportStatusHistory h = new ReportStatusHistory();
-            h.setHistoryId(longVal(o, "history_id"));
-            h.setReportId(longVal(o, "report_id"));
-            h.setChangedBy(str(o, "changed_by"));
-            h.setOldStatus(o.has("old_status") && !o.get("old_status").isJsonNull()
-                    ? ReportStatus.fromString(str(o, "old_status")) : null);
-            h.setNewStatus(ReportStatus.fromString(str(o, "new_status")));
-            h.setNote(str(o, "note"));
-            h.setChangedAt(str(o, "changed_at"));
-            list.add(h);
         }
         return list;
     }
