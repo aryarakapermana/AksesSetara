@@ -9,6 +9,7 @@ import com.aksessetara.model.FacilityAccessibility;
 import com.aksessetara.model.FacilityCategory;
 import com.aksessetara.model.User;
 import com.aksessetara.model.UserSession;
+import com.aksessetara.service.BookmarkService;
 import com.aksessetara.service.FacilityService;
 import com.aksessetara.service.MapService;
 import com.aksessetara.util.AsyncUiRunner;
@@ -70,16 +71,19 @@ public class FacilityCatalogController {
 
     private FacilityService facilityService;
     private MapService mapService;
+    private BookmarkService bookmarkService;
     private MainShellController mainShellController;
     private boolean isAdmin;
     private AccessibilityPreference userPreference = AccessibilityPreference.WHEELCHAIR;
     private List<Facility> allFacilities = List.of();
+    private Set<Long> bookmarkedFacilityIds = Set.of();
 
     @FXML
     private void initialize() {
         AppContext context = AppContext.getInstance();
         this.facilityService = context.getFacilityService();
         this.mapService = context.getMapService();
+        this.bookmarkService = context.getBookmarkService();
         Optional<User> currentUser = context.getAuthService().getCurrentSession().map(UserSession::getUser);
         this.isAdmin = currentUser.map(User::isAdmin).orElse(false);
         this.userPreference = currentUser
@@ -145,6 +149,18 @@ public class FacilityCatalogController {
                     categoryCombo.setItems(FXCollections.observableArrayList(names));
                     categoryCombo.getSelectionModel().selectFirst();
                 }));
+
+        if (!isAdmin && bookmarkService != null) {
+            bookmarkService.getMyBookmarkedFacilityIdsAsync()
+                    .whenComplete((ids, err) -> AsyncUiRunner.runOnUi(() -> {
+                        if (err == null && ids != null) {
+                            this.bookmarkedFacilityIds = ids;
+                            if (!allFacilities.isEmpty()) {
+                                handleFilterChanged();
+                            }
+                        }
+                    }));
+        }
 
         facilityService.getPublishedFacilitiesAsync()
                 .whenComplete((facilities, error) -> AsyncUiRunner.runOnUi(() -> {
@@ -260,11 +276,17 @@ public class FacilityCatalogController {
         String catName = facility.getCategoryName() != null ? facility.getCategoryName() : "Fasilitas";
         Label catBadge = new Label(catName);
         catBadge.getStyleClass().add("badge-session");
+        topRow.getChildren().add(catBadge);
+        if (!isAdmin && bookmarkedFacilityIds.contains(facility.getFacilityId())) {
+            Label favBadge = new Label("★ Favorit");
+            favBadge.getStyleClass().addAll("badge-partial", "nearby-badge-mini");
+            topRow.getChildren().add(favBadge);
+        }
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         Label distLabel = new Label(distText);
         distLabel.getStyleClass().add("caption-text");
-        topRow.getChildren().addAll(catBadge, spacer, distLabel);
+        topRow.getChildren().addAll(spacer, distLabel);
 
         String facName = facility.getFacilityName() != null ? facility.getFacilityName() : "Tanpa nama";
         Label titleLabel = new Label(facName);

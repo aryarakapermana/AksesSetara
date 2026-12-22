@@ -6,13 +6,19 @@ import com.aksessetara.enums.CoordinateAccuracy;
 import com.aksessetara.enums.DataConfidence;
 import com.aksessetara.model.Facility;
 import com.aksessetara.model.FacilityAccessibility;
+import com.aksessetara.model.FacilityBookmark;
+import com.aksessetara.model.User;
+import com.aksessetara.model.UserSession;
+import com.aksessetara.service.BookmarkService;
 import com.aksessetara.service.MapService;
+import com.aksessetara.util.AsyncUiRunner;
 import com.aksessetara.util.DistanceCalculator;
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -39,9 +45,17 @@ public class FacilityDetailController {
     @FXML private Label coordinatesLabel;
     @FXML private Label coordinateAccuracyLabel;
     @FXML private Button openInMapButton;
+    @FXML private VBox bookmarkCard;
+    @FXML private Label bookmarkTitleLabel;
+    @FXML private TextField bookmarkNoteField;
+    @FXML private Button saveBookmarkButton;
+    @FXML private Button removeBookmarkButton;
+    @FXML private Label bookmarkStatusLabel;
 
     private MainShellController mainShellController;
     private Facility facility;
+    private boolean isAdmin;
+    private boolean bookmarked;
 
     public void setMainShellController(MainShellController mainShellController) {
         this.mainShellController = mainShellController;
@@ -101,6 +115,107 @@ public class FacilityDetailController {
 
         renderChecklist(facility);
         drawMiniMap();
+        initBookmarkSection(facility);
+    }
+
+    private void initBookmarkSection(Facility target) {
+        AppContext context = AppContext.getInstance();
+        this.isAdmin = context.getAuthService().getCurrentSession()
+                .map(UserSession::getUser)
+                .map(User::isAdmin)
+                .orElse(false);
+
+        if (bookmarkCard == null) {
+            return;
+        }
+        bookmarkCard.setVisible(!isAdmin);
+        bookmarkCard.setManaged(!isAdmin);
+        if (isAdmin) {
+            return;
+        }
+
+        setBookmarkStatus(null, false);
+        updateBookmarkUiState(false, "");
+        BookmarkService bookmarkService = context.getBookmarkService();
+        bookmarkService.findMyBookmarkForFacilityAsync(target.getFacilityId())
+                .whenComplete((bmOpt, err) -> AsyncUiRunner.runOnUi(() -> {
+                    if (err == null && bmOpt != null && bmOpt.isPresent()) {
+                        FacilityBookmark bm = bmOpt.get();
+                        updateBookmarkUiState(true, bm.getPersonalNote());
+                    }
+                }));
+    }
+
+    private void updateBookmarkUiState(boolean saved, String note) {
+        this.bookmarked = saved;
+        if (bookmarkTitleLabel != null) {
+            bookmarkTitleLabel.setText(saved ? "★  Tersimpan di Favorit" : "☆  Simpan ke Favorit");
+        }
+        if (bookmarkNoteField != null && note != null) {
+            bookmarkNoteField.setText(note);
+        }
+        if (saveBookmarkButton != null) {
+            saveBookmarkButton.setText(saved ? "✓  Perbarui Catatan" : "★  Simpan ke Favorit");
+        }
+        if (removeBookmarkButton != null) {
+            removeBookmarkButton.setVisible(saved);
+            removeBookmarkButton.setManaged(saved);
+        }
+    }
+
+    @FXML
+    private void handleSaveBookmark() {
+        if (isAdmin || facility == null) {
+            return;
+        }
+        saveBookmarkButton.setDisable(true);
+        setBookmarkStatus("Menyimpan ke favorit…", false);
+        String note = bookmarkNoteField != null ? bookmarkNoteField.getText() : "";
+        AppContext.getInstance().getBookmarkService()
+                .saveOrUpdateBookmarkAsync(facility.getFacilityId(), note)
+                .whenComplete((saved, error) -> AsyncUiRunner.runOnUi(() -> {
+                    saveBookmarkButton.setDisable(false);
+                    if (error != null) {
+                        Throwable cause = error.getCause() != null ? error.getCause() : error;
+                        setBookmarkStatus("×  " + (cause.getMessage() != null ? cause.getMessage() : "Gagal menyimpan favorit."), true);
+                        return;
+                    }
+                    String savedNote = saved != null ? saved.getPersonalNote() : note;
+                    updateBookmarkUiState(true, savedNote);
+                    setBookmarkStatus("✓  Fasilitas tersimpan di menu Fasilitas Favorit.", false);
+                }));
+    }
+
+    @FXML
+    private void handleRemoveBookmark() {
+        if (isAdmin || facility == null || !bookmarked) {
+            return;
+        }
+        removeBookmarkButton.setDisable(true);
+        AppContext.getInstance().getBookmarkService()
+                .removeBookmarkAsync(facility.getFacilityId())
+                .whenComplete((v, error) -> AsyncUiRunner.runOnUi(() -> {
+                    removeBookmarkButton.setDisable(false);
+                    if (error != null) {
+                        Throwable cause = error.getCause() != null ? error.getCause() : error;
+                        setBookmarkStatus("×  " + (cause.getMessage() != null ? cause.getMessage() : "Gagal menghapus favorit."), true);
+                        return;
+                    }
+                    updateBookmarkUiState(false, "");
+                    setBookmarkStatus("✓  Fasilitas dihapus dari daftar favorit.", false);
+                }));
+    }
+
+    private void setBookmarkStatus(String message, boolean isError) {
+        if (bookmarkStatusLabel == null) {
+            return;
+        }
+        boolean visible = message != null && !message.isBlank();
+        bookmarkStatusLabel.setVisible(visible);
+        bookmarkStatusLabel.setManaged(visible);
+        bookmarkStatusLabel.setText(visible ? message : "");
+        bookmarkStatusLabel.getStyleClass().removeAll("caption-text", "error-banner-text");
+        bookmarkStatusLabel.getStyleClass().add(isError ? "error-banner-text" : "caption-text");
     }
 
     private void renderChecklist(Facility facility) {

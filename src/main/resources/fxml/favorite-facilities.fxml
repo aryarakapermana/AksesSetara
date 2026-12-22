@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.aksessetara.controller.FavoritesController"
+      styleClass="page-cream"
+      spacing="16.0">
+    <padding>
+        <Insets top="24.0" right="28.0" bottom="24.0" left="28.0"/>
+    </padding>
+
+    <HBox alignment="CENTER_LEFT" spacing="12.0">
+        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+            <Label text="Fasilitas Favorit" styleClass="heading-xl"/>
+            <Label text="Simpan stasiun, rumah sakit, atau ruang publik langganan lengkap dengan catatan akses pribadi Anda."
+                   styleClass="caption-text" wrapText="true"/>
+        </VBox>
+        <Label fx:id="countLabel" text="0 tersimpan" styleClass="badge-session"/>
+        <Button text="Muat Ulang" onAction="#handleRefresh"
+                accessibleText="Muat ulang daftar fasilitas favorit" styleClass="btn-secondary"/>
+    </HBox>
+
+    <HBox spacing="12.0" alignment="CENTER_LEFT">
+        <TextField fx:id="searchField"
+                   promptText="⌕  Cari nama fasilitas, kota, atau catatan pribadi…"
+                   accessibleText="Cari di daftar fasilitas favorit"
+                   onKeyReleased="#handleFilterChanged"
+                   HBox.hgrow="ALWAYS" styleClass="input-field"/>
+    </HBox>
+
+    <Label fx:id="actionStatusLabel" styleClass="caption-text" visible="false" managed="false" wrapText="true"/>
+
+    <StackPane VBox.vgrow="ALWAYS">
+        <ScrollPane fx:id="listScroll" fitToWidth="true"
+                    style="-fx-background-color: transparent; -fx-background: #FCF9EC;">
+            <VBox fx:id="favoritesContainer" spacing="14.0">
+                <padding>
+                    <Insets top="4.0" right="4.0" bottom="16.0" left="4.0"/>
+                </padding>
+            </VBox>
+        </ScrollPane>
+
+        <VBox fx:id="emptyStateBox" alignment="CENTER" spacing="12.0" visible="false" managed="false"
+              styleClass="card-surface" maxWidth="480.0" maxHeight="230.0">
+            <padding>
+                <Insets top="28.0" right="28.0" bottom="28.0" left="28.0"/>
+            </padding>
+            <Label fx:id="emptyTitleLabel" text="Belum ada fasilitas favorit" styleClass="heading-md"/>
+            <Label fx:id="emptySubtitleLabel"
+                   text="Buka detail fasilitas di Katalog lalu klik Simpan ke Favorit agar lebih cepat diakses saat bepergian."
+                   styleClass="caption-text" wrapText="true"/>
+            <Button text="Jelajahi Katalog Fasilitas" onAction="#handleOpenCatalog"
+                    accessibleText="Buka halaman Katalog Fasilitas untuk menambahkan favorit"
+                    styleClass="btn-primary"/>
+        </VBox>
+
+        <VBox fx:id="loadingBox" alignment="CENTER" spacing="10.0" visible="false" managed="false">
+            <ProgressIndicator prefWidth="36.0" prefHeight="36.0"/>
+            <Label text="Memuat daftar fasilitas favorit…" styleClass="caption-text"/>
+        </VBox>
+
+        <VBox fx:id="errorStateBox" alignment="CENTER" spacing="12.0" visible="false" managed="false"
+              styleClass="card-surface" maxWidth="460.0" maxHeight="220.0">
+            <padding>
+                <Insets top="28.0" right="28.0" bottom="28.0" left="28.0"/>
+            </padding>
+            <Label text="Gagal memuat fasilitas favorit" styleClass="heading-md"/>
+            <Label fx:id="errorMessageLabel" text="Periksa koneksi Anda lalu coba muat ulang."
+                   styleClass="caption-text" wrapText="true"/>
+            <Button text="Muat Ulang" onAction="#handleRefresh"
+                    accessibleText="Coba muat ulang daftar fasilitas favorit"
+                    styleClass="btn-primary"/>
+        </VBox>
+    </StackPane>
+</VBox>

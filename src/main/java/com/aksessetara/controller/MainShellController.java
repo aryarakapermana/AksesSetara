@@ -58,6 +58,7 @@ public class MainShellController {
     @FXML private VBox adminNavGroup;
     @FXML private Button navMapsButton;
     @FXML private Button navCatalogButton;
+    @FXML private Button navFavoritesButton;
     @FXML private Button navPrefsButton;
     @FXML private Button navAdminFacilitiesButton;
     @FXML private StackPane contentArea;
@@ -94,6 +95,8 @@ public class MainShellController {
         String displayName = resolveDisplayName(user);
         profileChipLabel.setText(displayName);
         sidebarSectionLabel.setText(isAdmin ? "RUANG ADMIN" : "RUANG BERSAMA");
+        navFavoritesButton.setVisible(!isAdmin);
+        navFavoritesButton.setManaged(!isAdmin);
         navPrefsButton.setVisible(!isAdmin);
         navPrefsButton.setManaged(!isAdmin);
         adminNavGroup.setVisible(isAdmin);
@@ -443,6 +446,14 @@ public class MainShellController {
     }
 
     @FXML
+    public void handleOpenFavorites() {
+        if (isCurrentUserAdmin()) {
+            return;
+        }
+        loadWorkspaceView("/fxml/favorite-facilities.fxml", navFavoritesButton);
+    }
+
+    @FXML
     public void handleOpenPreferences() {
         if (isCurrentUserAdmin()) {
             return;
@@ -529,6 +540,8 @@ public class MainShellController {
             mapsController.setMainShellController(this);
         } else if (controller instanceof FacilityCatalogController catalogController) {
             catalogController.setMainShellController(this);
+        } else if (controller instanceof FavoritesController favoritesController) {
+            favoritesController.setMainShellController(this);
         } else if (controller instanceof FacilityDetailController detailController) {
             detailController.setMainShellController(this);
         }
@@ -536,7 +549,7 @@ public class MainShellController {
 
     private void setActiveNav(Button activeButton) {
         List<Button> buttons = List.of(
-                navMapsButton, navCatalogButton, navPrefsButton,
+                navMapsButton, navCatalogButton, navFavoritesButton, navPrefsButton,
                 navAdminFacilitiesButton
         );
         for (Button btn : buttons) {

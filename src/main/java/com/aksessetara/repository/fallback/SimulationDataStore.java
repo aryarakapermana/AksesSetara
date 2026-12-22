@@ -7,6 +7,7 @@ import com.aksessetara.enums.PublicationStatus;
 import com.aksessetara.model.AccessibilityFeature;
 import com.aksessetara.model.Facility;
 import com.aksessetara.model.FacilityAccessibility;
+import com.aksessetara.model.FacilityBookmark;
 import com.aksessetara.model.FacilityCategory;
 import com.aksessetara.model.PresencePoint;
 
@@ -28,10 +29,12 @@ public final class SimulationDataStore {
     private final List<AccessibilityFeature> features = new CopyOnWriteArrayList<>();
     private final List<Facility> facilities = new CopyOnWriteArrayList<>();
     private final Map<String, PresencePoint> presencePoints = new ConcurrentHashMap<>();
+    private final List<FacilityBookmark> bookmarks = new CopyOnWriteArrayList<>();
 
     private final AtomicLong categorySeq = new AtomicLong(10);
     private final AtomicLong featureSeq = new AtomicLong(10);
     private final AtomicLong facilitySeq = new AtomicLong(10);
+    private final AtomicLong bookmarkSeq = new AtomicLong(10);
 
     public SimulationDataStore() {
         seedCategories();
@@ -276,5 +279,35 @@ public final class SimulationDataStore {
         }
         presencePoints.put(hash, new PresencePoint(
                 hash, preference, latitude, longitude, assistanceStatus, "Diperbarui sekarang"));
+    }
+
+    public List<FacilityBookmark> getBookmarksForUser(String userId) {
+        if (userId == null || userId.isBlank()) {
+            return List.of();
+        }
+        return bookmarks.stream()
+                .filter(b -> userId.equals(b.getUserId()))
+                .toList();
+    }
+
+    public FacilityBookmark saveBookmark(String userId, long facilityId, String personalNote) {
+        String now = Instant.now().toString();
+        for (int i = 0; i < bookmarks.size(); i++) {
+            FacilityBookmark existing = bookmarks.get(i);
+            if (userId.equals(existing.getUserId()) && existing.getFacilityId() == facilityId) {
+                FacilityBookmark updated = new FacilityBookmark(
+                        existing.getBookmarkId(), userId, facilityId, personalNote, existing.getCreatedAt(), now);
+                bookmarks.set(i, updated);
+                return updated;
+            }
+        }
+        FacilityBookmark created = new FacilityBookmark(
+                bookmarkSeq.incrementAndGet(), userId, facilityId, personalNote, now, now);
+        bookmarks.add(0, created);
+        return created;
+    }
+
+    public void deleteBookmark(String userId, long facilityId) {
+        bookmarks.removeIf(b -> userId.equals(b.getUserId()) && b.getFacilityId() == facilityId);
     }
 }

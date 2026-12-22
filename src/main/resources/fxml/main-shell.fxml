@@ -83,6 +83,9 @@
             <Button fx:id="navCatalogButton" text="▦  Katalog Fasilitas" onAction="#handleOpenCatalog"
                     accessibleText="Buka halaman Katalog Fasilitas"
                     maxWidth="1.7976931348623157E308" styleClass="nav-item"/>
+            <Button fx:id="navFavoritesButton" text="★  Fasilitas Favorit" onAction="#handleOpenFavorites"
+                    accessibleText="Buka halaman Fasilitas Favorit Anda"
+                    maxWidth="1.7976931348623157E308" styleClass="nav-item"/>
             <Button fx:id="navPrefsButton" text="☷  Preferensi Akses" onAction="#handleOpenPreferences"
                     accessibleText="Buka halaman Preferensi Akses dan Tampilan"
                     maxWidth="1.7976931348623157E308" styleClass="nav-item"/>

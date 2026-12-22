@@ -9,6 +9,7 @@ import com.aksessetara.enums.PublicationStatus;
 import com.aksessetara.model.AccessibilityFeature;
 import com.aksessetara.model.Facility;
 import com.aksessetara.model.FacilityAccessibility;
+import com.aksessetara.model.FacilityBookmark;
 import com.aksessetara.model.FacilityCategory;
 import com.aksessetara.model.PresencePoint;
 import com.google.gson.Gson;
@@ -138,6 +139,24 @@ public final class JsonUtil {
                     doubleVal(o, "presence_lat"),
                     doubleVal(o, "presence_lng"),
                     AssistanceStatus.fromString(str(o, "assistance_status")),
+                    str(o, "updated_at")
+            ));
+        }
+        return list;
+    }
+
+    public static List<FacilityBookmark> parseBookmarks(String json) {
+        List<FacilityBookmark> list = new ArrayList<>();
+        JsonArray arr = parseArray(json);
+        for (JsonElement el : arr) {
+            if (!el.isJsonObject()) continue;
+            JsonObject o = el.getAsJsonObject();
+            list.add(new FacilityBookmark(
+                    longVal(o, "bookmark_id"),
+                    str(o, "user_id"),
+                    longVal(o, "facility_id"),
+                    str(o, "personal_note"),
+                    str(o, "created_at"),
                     str(o, "updated_at")
             ));
         }

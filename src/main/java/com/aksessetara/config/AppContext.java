@@ -5,16 +5,20 @@ import com.aksessetara.api.OsmApiClient;
 import com.aksessetara.api.SupabaseHttpClient;
 import com.aksessetara.navigation.ViewNavigator;
 import com.aksessetara.repository.fallback.SimulationAuthRepository;
+import com.aksessetara.repository.fallback.SimulationBookmarkRepository;
 import com.aksessetara.repository.fallback.SimulationDataStore;
 import com.aksessetara.repository.fallback.SimulationFacilityRepository;
 import com.aksessetara.repository.fallback.SimulationPresenceRepository;
 import com.aksessetara.repository.interfaces.AuthRepository;
+import com.aksessetara.repository.interfaces.BookmarkRepository;
 import com.aksessetara.repository.interfaces.FacilityRepository;
 import com.aksessetara.repository.interfaces.PresenceRepository;
 import com.aksessetara.repository.supabase.SupabaseAuthRepository;
+import com.aksessetara.repository.supabase.SupabaseBookmarkRepository;
 import com.aksessetara.repository.supabase.SupabaseFacilityRepository;
 import com.aksessetara.repository.supabase.SupabasePresenceRepository;
 import com.aksessetara.service.AuthService;
+import com.aksessetara.service.BookmarkService;
 import com.aksessetara.service.DisplayAccessibilityManager;
 import com.aksessetara.service.FacilityService;
 import com.aksessetara.service.MapService;
@@ -38,11 +42,13 @@ public final class AppContext {
     private final AuthRepository authRepository;
     private final FacilityRepository facilityRepository;
     private final PresenceRepository presenceRepository;
+    private final BookmarkRepository bookmarkRepository;
     private final OsmApiClient osmApiClient;
     private final AuthService authService;
     private final FacilityService facilityService;
     private final MapService mapService;
     private final PreferenceService preferenceService;
+    private final BookmarkService bookmarkService;
     private final ViewNavigator navigator;
 
     private AppContext(ViewNavigator navigator) {
@@ -58,16 +64,19 @@ public final class AppContext {
 
         SimulationFacilityRepository simFac = new SimulationFacilityRepository(simulationDataStore);
         SimulationPresenceRepository simPres = new SimulationPresenceRepository(simulationDataStore);
+        SimulationBookmarkRepository simBm = new SimulationBookmarkRepository(simulationDataStore);
 
         if (supabaseConfig.isConfigured()) {
             SupabaseHttpClient http = new SupabaseHttpClient(supabaseConfig);
             this.authRepository = new SupabaseAuthRepository(new AuthApiClient(http));
             this.facilityRepository = new SupabaseFacilityRepository(http, sessionManager, simFac);
             this.presenceRepository = new SupabasePresenceRepository(http, sessionManager, simPres);
+            this.bookmarkRepository = new SupabaseBookmarkRepository(http, sessionManager, simBm);
         } else {
             this.authRepository = new SimulationAuthRepository();
             this.facilityRepository = simFac;
             this.presenceRepository = simPres;
+            this.bookmarkRepository = simBm;
         }
 
         this.osmApiClient = new OsmApiClient();
@@ -75,6 +84,7 @@ public final class AppContext {
         this.facilityService = new FacilityService(facilityRepository, sessionManager);
         this.mapService = new MapService(facilityRepository, presenceRepository, osmApiClient);
         this.preferenceService = new PreferenceService(presenceRepository, sessionManager, mapService);
+        this.bookmarkService = new BookmarkService(bookmarkRepository, facilityRepository, sessionManager);
     }
 
     public static synchronized void initialize(ViewNavigator navigator) {
@@ -122,6 +132,10 @@ public final class AppContext {
 
     public PreferenceService getPreferenceService() {
         return preferenceService;
+    }
+
+    public BookmarkService getBookmarkService() {
+        return bookmarkService;
     }
 
     public ViewNavigator getNavigator() {
