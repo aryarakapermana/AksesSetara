@@ -78,7 +78,7 @@
 
         <center>
             <ScrollPane fitToWidth="true" fitToHeight="true"
-                        style="-fx-background-color: transparent; -fx-background: #FFFFFF;">
+                        styleClass="scroll-white">
                 <StackPane styleClass="auth-split-right">
                     <padding>
                         <Insets top="12.0" right="36.0" bottom="12.0" left="36.0"/>
@@ -146,9 +146,9 @@
                                        onAction="#handleGoToRegister"
                                        accessibleText="Buka halaman pendaftaran akun baru"
                                        styleClass="link-action"/>
-                            <Hyperlink text="Masuk sebagai admin · demo"
+                            <Hyperlink fx:id="adminDemoLink" text="Masuk sebagai admin · demo"
                                        onAction="#handleFillAdminDemo"
-                                       accessibleText="Isi otomatis email akun admin"
+                                       accessibleText="Isi otomatis email akun admin demo"
                                        styleClass="link-action"/>
                         </VBox>
                     </VBox>

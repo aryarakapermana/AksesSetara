@@ -1,4 +1,4 @@
--- AksesSetara PostgreSQL Schema (7 Core Tables)
+-- AksesSetara PostgreSQL Schema (6 Core Tables)
 -- Run in Supabase SQL Editor
 
 CREATE TABLE IF NOT EXISTS public.users (
@@ -69,35 +69,17 @@ CREATE TABLE IF NOT EXISTS public.facility_accessibility (
 
 CREATE INDEX IF NOT EXISTS idx_facility_accessibility_feature ON public.facility_accessibility(feature_id);
 
--- Admin-only field audit and verification reports
-CREATE TABLE IF NOT EXISTS public.reports (
-    report_id BIGSERIAL PRIMARY KEY,
+-- Member-only saved favorite facilities with optional personal accessibility notes
+CREATE TABLE IF NOT EXISTS public.user_bookmarks (
+    bookmark_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES public.users(user_id) ON DELETE CASCADE,
     facility_id BIGINT NOT NULL REFERENCES public.facilities(facility_id) ON DELETE CASCADE,
-    report_type TEXT NOT NULL,
-    description TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'SUBMITTED'
-        CHECK (status IN ('SUBMITTED', 'IN_REVIEW', 'RESOLVED', 'REJECTED')),
-    admin_note TEXT,
-    reviewed_by UUID REFERENCES public.users(user_id) ON DELETE SET NULL,
+    personal_note TEXT NOT NULL DEFAULT '',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_user_bookmarks_user_facility UNIQUE (user_id, facility_id),
+    CONSTRAINT chk_user_bookmarks_note_len CHECK (char_length(personal_note) <= 240)
 );
 
-CREATE INDEX IF NOT EXISTS idx_reports_status ON public.reports(status);
-CREATE INDEX IF NOT EXISTS idx_reports_facility ON public.reports(facility_id);
-CREATE INDEX IF NOT EXISTS idx_reports_user_id ON public.reports(user_id);
-CREATE INDEX IF NOT EXISTS idx_reports_reviewed_by ON public.reports(reviewed_by);
-
-CREATE TABLE IF NOT EXISTS public.report_status_history (
-    history_id BIGSERIAL PRIMARY KEY,
-    report_id BIGINT NOT NULL REFERENCES public.reports(report_id) ON DELETE CASCADE,
-    changed_by UUID NOT NULL REFERENCES public.users(user_id) ON DELETE CASCADE,
-    old_status TEXT,
-    new_status TEXT NOT NULL CHECK (new_status IN ('SUBMITTED', 'IN_REVIEW', 'RESOLVED', 'REJECTED')),
-    note TEXT,
-    changed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_report_history_report_id ON public.report_status_history(report_id);
-CREATE INDEX IF NOT EXISTS idx_report_history_changed_by ON public.report_status_history(changed_by);
+CREATE INDEX IF NOT EXISTS idx_user_bookmarks_user_id ON public.user_bookmarks(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_bookmarks_facility_id ON public.user_bookmarks(facility_id);

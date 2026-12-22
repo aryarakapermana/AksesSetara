@@ -96,6 +96,9 @@ public class SupabaseFacilityRepository implements FacilityRepository {
         body.put("publication_status", facility.getPublicationStatus().name());
         body.put("data_confidence", facility.resolveDataConfidence().name());
         body.put("coordinate_accuracy", facility.getCoordinateAccuracy().name());
+        if (facility.getLastVerifiedAt() != null && !facility.getLastVerifiedAt().isBlank()) {
+            body.put("last_verified_at", facility.getLastVerifiedAt());
+        }
 
         String resp;
         if (facility.getFacilityId() <= 0) {

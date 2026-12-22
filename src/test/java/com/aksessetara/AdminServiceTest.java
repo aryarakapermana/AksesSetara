@@ -47,12 +47,19 @@ class AdminServiceTest {
         authService.login("admin@aksessetara.id", "admin123", false);
 
         Facility rsBudi = facilityService.findByIdAsync(3L).join().orElseThrow();
+        String originalNote = rsBudi.getAccessibilityItems().isEmpty()
+                ? "" : rsBudi.getAccessibilityItems().get(0).getNotes();
         rsBudi.setPublicationStatus(PublicationStatus.PUBLISHED);
+        rsBudi.setLastVerifiedAt("2026-12-22T06:00:00Z");
         Facility saved = facilityService.saveFacilityAsync(rsBudi).join();
 
         assertEquals(PublicationStatus.PUBLISHED, saved.getPublicationStatus());
-        assertEquals(PublicationStatus.PUBLISHED,
-                facilityService.findByIdAsync(3L).join().orElseThrow().getPublicationStatus());
+        assertEquals("2026-12-22T06:00:00Z", saved.getLastVerifiedAt());
+        Facility reloaded = facilityService.findByIdAsync(3L).join().orElseThrow();
+        assertEquals(PublicationStatus.PUBLISHED, reloaded.getPublicationStatus());
+        if (!reloaded.getAccessibilityItems().isEmpty()) {
+            assertEquals(originalNote, reloaded.getAccessibilityItems().get(0).getNotes());
+        }
     }
 
     @Test

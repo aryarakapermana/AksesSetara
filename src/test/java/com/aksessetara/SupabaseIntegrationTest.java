@@ -98,5 +98,14 @@ class SupabaseIntegrationTest {
                 SupabaseHttpClient.resolveBearerToken("sim-access-12345", "anon.jwt.token"));
         assertEquals("user.jwt.token",
                 SupabaseHttpClient.resolveBearerToken("user.jwt.token", "anon.jwt.token"));
+
+        assertTrue(SupabaseHttpClient.shouldAttemptTokenRefresh(
+                "/rest/v1/user_bookmarks", "user.jwt.token", "anon.jwt.token"));
+        assertFalse(SupabaseHttpClient.shouldAttemptTokenRefresh(
+                "/auth/v1/token?grant_type=refresh_token", "user.jwt.token", "anon.jwt.token"));
+        assertFalse(SupabaseHttpClient.shouldAttemptTokenRefresh(
+                "/rest/v1/facilities", "anon.jwt.token", "anon.jwt.token"));
+        assertFalse(SupabaseHttpClient.shouldAttemptTokenRefresh(
+                "/rest/v1/facilities", "sim-access-12345", "anon.jwt.token"));
     }
 }

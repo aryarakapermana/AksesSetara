@@ -369,7 +369,7 @@
         const statusLabel = f.confidenceLabel || (isVerified ? "✓ Terverifikasi" : "◐ Data Sebagian");
         let tipHtml = '<div class="tip-title">' + escapeHtml(f.name) + '</div>'
                     + '<div class="tip-sub">' + escapeHtml(f.category || "Fasilitas")
-                    + ' · ' + escapeHtml(f.distance || "") + ' · ' + statusLabel + '</div>';
+                    + ' · ' + escapeHtml(f.distance || "") + ' · ' + escapeHtml(statusLabel) + '</div>';
         if (f.features) {
           tipHtml += '<div class="tip-feat">' + escapeHtml(f.features) + '</div>';
         }

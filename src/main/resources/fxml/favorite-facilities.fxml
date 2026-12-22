@@ -43,7 +43,7 @@
 
     <StackPane VBox.vgrow="ALWAYS">
         <ScrollPane fx:id="listScroll" fitToWidth="true"
-                    style="-fx-background-color: transparent; -fx-background: #FCF9EC;">
+                    styleClass="scroll-cream">
             <VBox fx:id="favoritesContainer" spacing="14.0">
                 <padding>
                     <Insets top="4.0" right="4.0" bottom="16.0" left="4.0"/>

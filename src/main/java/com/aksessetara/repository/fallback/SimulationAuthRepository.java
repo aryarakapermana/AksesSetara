@@ -28,6 +28,8 @@ public class SimulationAuthRepository implements AuthRepository {
     private final Map<String, StoredAccount> accountsByEmail = new ConcurrentHashMap<>();
 
     public SimulationAuthRepository() {
+        seedAccount("usr-haikal-001", "Haikal Azril", "haikalsunda@gmail.com", "aksessetara123",
+                UserRole.MEMBER, AccessibilityPreference.WHEELCHAIR);
         seedAccount("usr-nadia-001", "Nadia Putri", "nadia@email.com", "aksessetara123",
                 UserRole.MEMBER, AccessibilityPreference.WHEELCHAIR);
         seedAccount("usr-admin-001", "Admin AksesSetara", "admin@aksessetara.id", "admin123",

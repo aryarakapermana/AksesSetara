@@ -874,6 +874,21 @@
     -fx-fill: #FFFFFF;
 }
 
+/* ScrollPane Surface Utilities (replaces inline styles for clean High-Contrast support) */
+.scroll-cream {
+    -fx-background-color: transparent;
+    -fx-background: #FCF9EC;
+}
+
+.scroll-white {
+    -fx-background-color: transparent;
+    -fx-background: #FFFFFF;
+}
+
+.high-contrast .scroll-cream {
+    -fx-background: #FFFFFF;
+}
+
 .high-contrast .auth-hero-subtitle,
 .high-contrast .auth-eyebrow,
 .high-contrast .auth-form-subtitle,

@@ -1,58 +1,50 @@
-# AksesSetara — Project Phase & Monitoring Roadmap (Updated to Figma GUI)
+# AksesSetara — Project Phase & Monitoring Roadmap
 
-Dokumen ini membagi pengerjaan proyek **AksesSetara (Desktop JavaFX 21, OpenStreetMap/Leaflet API, & Supabase)** menjadi **7 Fase Terstruktur** yang selaras 1:1 dengan desain Figma **GUI AksesSetara** (`1280 × 800`), fitur **Sekali Login**, **API Maps Keberadaan Disabilitas**, dan **Fitur Report Eksklusif di Ruang Admin**.
+Dokumen ini merangkum **7 Fase Pengerjaan** aplikasi **AksesSetara (Desktop JavaFX 21, OpenStreetMap/Leaflet API, & Supabase)** yang telah diselaraskan dengan desain Figma **GUI AksesSetara** (`1280 × 800`), fitur **Sekali Login**, **Peta Interaktif & Berbagi Lokasi Aman**, **Fasilitas Favorit Member**, serta **Ruang Admin Kelola Fasilitas**.
 
 ---
 
-## 📌 Ringkasan Status Proyek
+## Ringkasan Status Proyek
 
 - [x] **Fase 1: Setup Proyek Maven JavaFX 21, Design Tokens (`theme.css`), & Model OOP**
-- [x] **Fase 2: Sistem Sekali Login (`01-Register` Auto-Login, `02-Login`, & Persistent Session)**
-- [x] **Fase 3: Main Shell & Peta Interaktif API Maps (`03-Dashboard-Maps` + Drawers + Rute OSRM)**
-- [x] **Fase 4: Katalog Fasilitas, Filter Chip, Detail Fasilitas, & Preferensi Akses (`04`, `05`, `07`)**
-- [x] **Fase 5: Ruang Admin — Kelola Titik Peta Fasilitas & Laporan Audit Lapangan (`06` + Admin Report)**
-- [x] **Fase 6: Skema SQL 7 Tabel Supabase, RLS, & Koneksi Async `HttpClient` REST API**
-- [x] **Fase 7: Audit Kualitas (Alibaba OCR, Anti-Slop WCAG) & Finalisasi Dokumentasi**
+- [x] **Fase 2: Sistem Sekali Login (`01-Register` & `02-Login` Split-Screen + Persistent Session)**
+- [x] **Fase 3: Main Shell, Kartu Profil & Avatar, serta Peta Interaktif (`03-Dashboard-Maps` + OSRM)**
+- [x] **Fase 4: Katalog 8 Fitur Berikon Vektor, Detail Fasilitas, Fasilitas Favorit, & Preferensi WCAG**
+- [x] **Fase 5: Ruang Admin — Kelola Titik Peta Fasilitas, Kategori, & Fitur (`06-Admin-Dashboard`)**
+- [x] **Fase 6: Skema SQL 6 Tabel Supabase (`user_bookmarks`), RLS, & Auto-Refresh JWT REST API**
+- [x] **Fase 7: Audit Kualitas (Alibaba OCR, Anti-Slop WCAG), Unit Test, & Packaging Standalone JAR**
 
 ---
 
-## 🚀 Rincian Fase & Checkpoint Pengujian (Bug Hunting)
+## Rincian Fase & Checkpoint Verifikasi
 
 ### FASE 1: Setup Proyek, Design Tokens, & Fondasi Arsitektur OOP
-- [x] `pom.xml` dengan Java 21, `javafx-controls`, `javafx-fxml`, `javafx-web` (untuk `WebView` Leaflet Maps), `gson` (JSON), dan `junit-jupiter`.
+- [x] `pom.xml` dengan Java 21, `javafx-controls`, `javafx-fxml`, `javafx-web`, `gson`, `junit-jupiter`, dan `maven-shade-plugin`.
 - [x] Struktur package MVC + Layered (`config`, `enums`, `model`, `api`, `repository`, `service`, `controller`, `navigation`, `util`).
-- [x] `theme.css` sesuai palet Figma (`#00105B`, `#6061B6`, `#C9B5E0`, `#FCF9EC`, `#FFFFFF`) dan aset `Logo.png`.
-- [x] `App.java` launcher + verifikasi kompilasi Maven.
-- **Checkpoint Uji:** `mvn clean compile` & `mvn javafx:run` membuka jendela `1280 × 800` tanpa error.
+- [x] `theme.css` sesuai palet resmi (`#00105B`, `#6061B6`, `#C9B5E0`, `#FCF9EC`, `#FFFFFF`) lengkap dengan mode Kontras Tinggi dan Skala Teks 100–150%.
 
 ### FASE 2: Sistem Sekali Login & Autentikasi (`01-Register` & `02-Login`)
 - [x] `SessionManager` berbasis `java.util.prefs.Preferences` untuk menyimpan sesi lokal (*Sekali Login*).
-- [x] `register.fxml` (`01-Register`): Input Nama, Email, Kata Sandi, dropdown *Preferensi Aksesibilitas*, tombol **"Daftar & Langsung Masuk"** (langsung auto-login ke Dashboard).
-- [x] `login.fxml` (`02-Login`): Checkbox *"Ingat sesi saya"*, banner error (`02-Login-Error`), tombol loading spinner (`02-Login-Loading`), dan akses masuk Admin.
-- **Checkpoint Uji:** Daftar akun baru $\rightarrow$ langsung masuk Dashboard. Tutup aplikasi lalu jalankan lagi $\rightarrow$ otomatis masuk Dashboard tanpa diminta login ulang!
+- [x] Desain *split-screen* sesuai Figma (panel ilustrasi lavender kiri + formulir putih kanan + animasi masuk halus menghormati *Reduce Motion*).
+- [x] Registrasi langsung auto-login ke Dashboard; tautan demo Admin disembunyikan otomatis saat mode Cloud aktif.
 
-### FASE 3: Main Shell & Peta Interaktif API Maps (`03-Dashboard-Maps`)
-- [x] `main-shell.fxml`: Header `80px` (`Logo`, Global Search, pill `"✓ Sesi Aktif · Tidak perlu login ulang"`, Profil, tombol `Keluar`) + Sidebar Navy `220px` (`RUANG BERSAMA` tanpa menu Report di User).
-- [x] `dashboard-maps.fxml` + `leaflet-map.html`: Integrasi **OpenStreetMap + Leaflet.js + OSRM Routing** di `WebView` + fallback skematik offline.
-- [x] Layer toggle *Fasilitas Aksesibel* & *Keberadaan Disabilitas*, radar pin berdenyut, Quick Panel `AREA SEKITAR`, serta slide-over **`Drawer-Facility`** dan **`Drawer-Presence`** (`♿ NEEDS ASSISTANCE` + tombol *"Lihat Rute Arah"*).
-- **Checkpoint Uji:** Klik pin fasilitas & radar disabilitas di peta $\rightarrow$ drawer geser keluar dari kanan dengan halus; klik *"Lihat Rute Arah"* $\rightarrow$ garis rute muncul di peta.
+### FASE 3: Main Shell, Profil Header & Peta Interaktif (`03-Dashboard-Maps`)
+- [x] `main-shell.fxml`: Header `80px` dengan Global Search, badge sesi, dan tombol profil klik-saja (unggah/hapus foto profil bulat via `ProfileAvatarService`).
+- [x] `dashboard-maps.fxml` + `leaflet-map.html`: Integrasi OpenStreetMap + Leaflet + OSRM Routing + fallback kanvas skematik offline (`SchematicMapView`).
+- [x] Slide-over `Drawer-Facility` (ikon vektor fitur, simpan favorit cepat untuk Member, rute OSRM) dan `Drawer-Presence` (koordinat dikaburkan ±110 m).
 
-### FASE 4: Katalog, Detail Fasilitas, & Preferensi Akses (`04`, `05`, `07`)
-- [x] `facility-catalog.fxml` (`04-Facility-Catalog`): Pencarian, dropdown Kategori & Kota, 4 chip filter (`Ramp`, `Lift`, `Toilet Aksesibel`, `Guiding Block`), grid 3 kolom kartu fasilitas, state `Empty` (`Reset semua filter`), dan state `Loading Skeleton`.
-- [x] `facility-detail.fxml` (`05-Facility-Detail`): Alamat & kontak, tabel checklist fitur aksesibilitas (`✓ AVAILABLE`, `? UNKNOWN`, `× UNAVAILABLE`), mini-map koordinat, tombol *"Buka di Peta & Navigasi"* (tanpa tombol Report).
-- [x] `accessibility-preferences.fxml` (`07-Accessibility-Preferences`): Toggle preferensi kebutuhan akses & persetujuan sukarela berbagi titik keberadaan di peta.
-- **Checkpoint Uji:** Uji filter chip dan pencarian kata kunci acak untuk memastikan Empty State & Reset Filter berjalan mulus.
+### FASE 4: Katalog, Detail, Fasilitas Favorit, & Preferensi WCAG (`04`, `05`, `07`, Favorit)
+- [x] `facility-catalog.fxml`: Filter teks, kategori, kota, 8 chip fitur berikon vektor (`FeatureIconFactory`), pencocokan profil disabilitas, dan badge `★ Favorit`.
+- [x] `favorite-facilities.fxml`: Halaman khusus Member untuk mencari favorit, mengedit catatan akses pribadi (maks. 240 karakter), buka rute 1-klik, dan hapus favorit.
+- [x] `accessibility-preferences.fxml`: Pilihan profil disabilitas, skala teks 100/125/150%, Kontras Tinggi, Kurangi Gerakan, serta opt-in berbagi lokasi (disembunyikan & diblokir untuk Admin).
 
-### FASE 5: Ruang Admin — Kelola Titik Peta & Laporan Audit (`06-Admin-Dashboard` + Report)
-- [x] `admin-facilities.fxml` (`06-Admin-Dashboard`): 4 kartu KPI, tabel fasilitas (cari, urutkan, paginasi), form *Tambah / Edit Titik Peta* (`Latitude`, `Longitude`, modal klik peta *Admin Coordinate Picker*, checkbox Publikasikan).
-- [x] `admin-reports.fxml`: Menu **`Laporan & Audit`** khusus di sidebar `RUANG ADMIN` untuk membuat & memperbarui status laporan audit lapangan (`SUBMITTED` $\rightarrow$ `IN_REVIEW` $\rightarrow$ `RESOLVED` / `REJECTED`) beserta catatan Admin dan riwayat status.
-- **Checkpoint Uji:** Login sebagai Admin $\rightarrow$ pilih titik koordinat dari peta $\rightarrow$ simpan fasilitas baru $\rightarrow$ kelola perubahan status laporan audit.
+### FASE 5: Ruang Admin — Kelola Fasilitas (`06-Admin-Dashboard`)
+- [x] `admin-facilities.fxml`: Kartu KPI, tabel cari/urut/paginasi, form tambah/ubah titik peta dengan matriks fitur berikon (mempertahankan `notes` & `last_verified_at`), *Coordinate Picker* bertema WCAG, serta dialog konfirmasi hapus.
 
-### FASE 6: Skema SQL 7 Tabel Supabase, RLS, & Integrasi Cloud REST API
-- [x] `database/schema.sql`, `database/rls-policies.sql` (termasuk fungsi RPC `get_public_presence_points` & `update_admin_report_status`), dan `database/seed.sql`.
-- [x] Implementasi penuh `Supabase*Repository` menggunakan `java.net.http.HttpClient` async + fallback mulus ke `Simulation*Repository` jika `.env` belum diisi.
-- **Checkpoint Uji:** Pastikan seluruh operasi jaringan non-blocking (UI tidak freeze) dan tidak ada secret/`service_role` di kode aplikasi.
+### FASE 6: Skema SQL 6 Tabel Supabase, RLS, & Koneksi Cloud REST API
+- [x] `database/schema.sql`, `database/rls-policies.sql` (6/6 tabel RLS aktif + 1 RPC `get_public_presence_points`), dan `database/seed.sql`.
+- [x] Implementasi penuh `Supabase*Repository` dengan auto-refresh JWT saat `401 Unauthorized` + fallback otomatis ke `Simulation*Repository`.
 
-### FASE 7: Audit Kualitas (Alibaba Open Code Review & Anti-Slop) & Finalisasi
-- [x] Unit tests JUnit 5 (perhitungan jarak Haversine, filter fasilitas, manajemen sesi, validasi form, serialisasi JSON).
-- [x] Full code review dengan standar `open-code-review` & `antislop` + dokumentasi lengkap `README.md`.
+### FASE 7: Audit Kualitas & Packaging Distribusi
+- [x] Unit test JUnit 5 penuh mencakup Auth, Admin RBAC, Bookmark CRUD, Peta/Haversine, Model/Enum/Ikon, dan integrasi JSON/HTTP.
+- [x] Standar Alibaba Open Code Review + Anti-Slop WCAG + Standalone Fat JAR via `mvn clean package`.

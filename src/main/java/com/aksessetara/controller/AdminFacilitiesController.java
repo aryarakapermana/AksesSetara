@@ -19,7 +19,9 @@ import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -34,12 +36,14 @@ import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Controller for 06-Admin-Dashboard: manages KPIs, facilities, coordinates, categories, and features.
@@ -346,6 +350,11 @@ public class AdminFacilitiesController {
             adminFormStatusLabel.setText("×  Pilih fasilitas di tabel terlebih dahulu untuk dihapus.");
             return;
         }
+        if (!confirmDeletion("Hapus Fasilitas",
+                "Yakin ingin menghapus fasilitas \"" + safe(selected.getFacilityName())
+                        + "\" beserta checklist aksesibilitasnya? Tindakan ini tidak dapat dibatalkan.")) {
+            return;
+        }
         facilityService.deleteFacilityAsync(selected.getFacilityId())
                 .whenComplete((v, err) -> AsyncUiRunner.runOnUi(() -> {
                     if (err != null) {
@@ -427,10 +436,17 @@ public class AdminFacilitiesController {
 
         // Build a fresh payload so failed saves never mutate the TableView row in place
         Facility facility = new Facility();
+        Map<Long, String> existingNotesByFeatureId = new HashMap<>();
         if (editingFacility != null) {
             facility.setFacilityId(editingFacility.getFacilityId());
             facility.setDescription(editingFacility.getDescription());
             facility.setCreatedAt(editingFacility.getCreatedAt());
+            facility.setCoordinateAccuracy(editingFacility.getCoordinateAccuracy());
+            facility.setLastVerifiedAt(editingFacility.getLastVerifiedAt());
+            for (FacilityAccessibility existingItem : editingFacility.getAccessibilityItems()) {
+                existingNotesByFeatureId.put(existingItem.getFeatureId(),
+                        existingItem.getNotes() != null ? existingItem.getNotes() : "");
+            }
         }
         facility.setFacilityName(nameInput.getText());
         facility.setCategoryId(cat.getCategoryId());
@@ -440,15 +456,22 @@ public class AdminFacilitiesController {
         facility.setPhone(phoneInput.getText());
         facility.setLatitude(lat);
         facility.setLongitude(lng);
-        facility.setPublicationStatus(publishCheckbox.isSelected() ? PublicationStatus.PUBLISHED : PublicationStatus.PENDING);
+        PublicationStatus targetStatus = publishCheckbox.isSelected()
+                ? PublicationStatus.PUBLISHED : PublicationStatus.PENDING;
+        facility.setPublicationStatus(targetStatus);
+        if (targetStatus == PublicationStatus.PUBLISHED) {
+            facility.setLastVerifiedAt(Instant.now().toString());
+        }
 
         List<FacilityAccessibility> items = new ArrayList<>();
         for (AccessibilityFeature feat : masterFeatures) {
             ComboBox<AvailabilityStatus> combo = featureStatusSelectors.get(feat.getFeatureId());
             AvailabilityStatus status = combo != null && combo.getValue() != null
                     ? combo.getValue() : AvailabilityStatus.UNKNOWN;
+            String preservedNote = existingNotesByFeatureId.getOrDefault(feat.getFeatureId(), "");
             items.add(new FacilityAccessibility(
-                    facility.getFacilityId(), feat.getFeatureId(), feat.getFeatureCode(), feat.getFeatureName(), status, ""));
+                    facility.getFacilityId(), feat.getFeatureId(), feat.getFeatureCode(), feat.getFeatureName(),
+                    status, preservedNote));
         }
         facility.setAccessibilityItems(items);
 
@@ -477,7 +500,7 @@ public class AdminFacilitiesController {
 
         Canvas canvas = new Canvas(560, 380);
         Label coordPreview = new Label("Klik titik di peta untuk memilih Garis Lintang & Garis Bujur.");
-        coordPreview.setStyle("-fx-text-fill: #00105B; -fx-font-weight: bold;");
+        coordPreview.getStyleClass().add("field-label");
 
         double baseLat = AppConfig.DEFAULT_LATITUDE;
         double baseLng = AppConfig.DEFAULT_LONGITUDE;
@@ -518,11 +541,12 @@ public class AdminFacilitiesController {
 
         VBox root = new VBox(12, coordPreview, canvas, applyBtn);
         root.setPadding(new Insets(16));
-        root.setStyle("-fx-background-color: #FCF9EC;");
+        root.getStyleClass().add("page-cream");
         Scene scene = new Scene(root);
         if (getClass().getResource("/css/theme.css") != null) {
             scene.getStylesheets().add(getClass().getResource("/css/theme.css").toExternalForm());
         }
+        AppContext.getInstance().getDisplayAccessibilityManager().applyToScene(scene);
         dialog.setScene(scene);
         dialog.showAndWait();
     }
@@ -571,6 +595,10 @@ public class AdminFacilitiesController {
             }
             return;
         }
+        if (!confirmDeletion("Hapus Kategori",
+                "Yakin ingin menghapus kategori \"" + safe(selected.getCategoryName()) + "\"?")) {
+            return;
+        }
         facilityService.deleteCategoryAsync(selected.getCategoryId())
                 .whenComplete((v, err) -> AsyncUiRunner.runOnUi(() -> {
                     if (err != null) {
@@ -616,6 +644,10 @@ public class AdminFacilitiesController {
             }
             return;
         }
+        if (!confirmDeletion("Hapus Fitur Aksesibilitas",
+                "Yakin ingin menghapus fitur \"" + safe(selected.getFeatureName()) + "\" dari master data?")) {
+            return;
+        }
         facilityService.deleteFeatureAsync(selected.getFeatureId())
                 .whenComplete((v, err) -> AsyncUiRunner.runOnUi(() -> {
                     if (err != null) {
@@ -629,5 +661,24 @@ public class AdminFacilitiesController {
                     }
                     reloadAll();
                 }));
+    }
+
+    private boolean confirmDeletion(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(title);
+        alert.setContentText(message);
+        ButtonType deleteBtn = new ButtonType("Hapus", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancelBtn = new ButtonType("Batal", javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
+        alert.getButtonTypes().setAll(deleteBtn, cancelBtn);
+        if (facilityTable != null && facilityTable.getScene() != null) {
+            alert.initOwner(facilityTable.getScene().getWindow());
+        }
+        if (getClass().getResource("/css/theme.css") != null) {
+            alert.getDialogPane().getStylesheets().add(getClass().getResource("/css/theme.css").toExternalForm());
+        }
+        AppContext.getInstance().getDisplayAccessibilityManager().applyToRoot(alert.getDialogPane());
+        Optional<ButtonType> result = alert.showAndWait();
+        return result.isPresent() && result.get() == deleteBtn;
     }
 }

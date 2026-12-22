@@ -14,7 +14,7 @@
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.aksessetara.controller.FacilityDetailController"
             fitToWidth="true"
-            style="-fx-background-color: transparent; -fx-background: #FCF9EC;">
+            styleClass="scroll-cream">
     <VBox styleClass="page-cream" spacing="18.0">
         <padding>
             <Insets top="24.0" right="28.0" bottom="24.0" left="28.0"/>

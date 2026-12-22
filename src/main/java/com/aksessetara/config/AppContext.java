@@ -68,7 +68,21 @@ public final class AppContext {
 
         if (supabaseConfig.isConfigured()) {
             SupabaseHttpClient http = new SupabaseHttpClient(supabaseConfig);
-            this.authRepository = new SupabaseAuthRepository(new AuthApiClient(http));
+            AuthApiClient authApiClient = new AuthApiClient(http);
+            http.setTokenRefresher(() -> sessionManager.getCurrentSession()
+                    .filter(s -> s.getRefreshToken() != null && !s.getRefreshToken().isBlank())
+                    .flatMap(s -> {
+                        try {
+                            return authApiClient.refreshSession(s.getRefreshToken(), s.isRememberSession())
+                                    .map(refreshed -> {
+                                        sessionManager.setSession(refreshed);
+                                        return refreshed.getAccessToken();
+                                    });
+                        } catch (RuntimeException ignored) {
+                            return java.util.Optional.empty();
+                        }
+                    }));
+            this.authRepository = new SupabaseAuthRepository(authApiClient);
             this.facilityRepository = new SupabaseFacilityRepository(http, sessionManager, simFac);
             this.presenceRepository = new SupabasePresenceRepository(http, sessionManager, simPres);
             this.bookmarkRepository = new SupabaseBookmarkRepository(http, sessionManager, simBm);

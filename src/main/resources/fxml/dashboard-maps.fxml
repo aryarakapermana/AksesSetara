@@ -224,6 +224,9 @@
                                styleClass="caption-text" wrapText="true"/>
                     </VBox>
 
+                    <Button fx:id="drawerFavoriteBtn" text="☆  Simpan ke Favorit" onAction="#handleToggleDrawerFavorite"
+                            accessibleText="Simpan atau hapus fasilitas ini dari daftar favorit Anda"
+                            maxWidth="1.7976931348623157E308" styleClass="btn-secondary"/>
                     <Button text="Lihat detail lengkap" onAction="#handleOpenSelectedFacilityDetail"
                             accessibleText="Buka halaman detail lengkap fasilitas ini"
                             maxWidth="1.7976931348623157E308" styleClass="btn-secondary"/>

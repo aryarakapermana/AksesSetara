@@ -12,6 +12,7 @@ import com.aksessetara.model.FacilityAccessibility;
 import com.aksessetara.model.PresencePoint;
 import com.aksessetara.model.User;
 import com.aksessetara.model.UserSession;
+import com.aksessetara.service.BookmarkService;
 import com.aksessetara.service.DisplayAccessibilityManager;
 import com.aksessetara.service.MapService;
 import com.aksessetara.service.PreferenceService;
@@ -93,6 +94,7 @@ public class DashboardMapsController {
     @FXML private Label drawerFacilityCoords;
     @FXML private Label drawerFacilityCoordAccuracy;
     @FXML private VBox drawerFeaturesBox;
+    @FXML private Button drawerFavoriteBtn;
     @FXML private Button drawerRouteBtn;
 
     @FXML private VBox presenceDrawer;
@@ -106,8 +108,10 @@ public class DashboardMapsController {
     private MainShellController mainShellController;
     private MapService mapService;
     private PreferenceService preferenceService;
+    private BookmarkService bookmarkService;
     private DisplayAccessibilityManager displayManager;
     private boolean isAdmin;
+    private boolean selectedFacilityBookmarked;
     private AccessibilityPreference userPreference = AccessibilityPreference.WHEELCHAIR;
     private SchematicMapView schematicMapView;
     private WebEngine webEngine;
@@ -136,6 +140,7 @@ public class DashboardMapsController {
         AppContext context = AppContext.getInstance();
         this.mapService = context.getMapService();
         this.preferenceService = context.getPreferenceService();
+        this.bookmarkService = context.getBookmarkService();
         this.displayManager = context.getDisplayAccessibilityManager();
         Optional<User> currentUser = context.getAuthService().getCurrentSession().map(UserSession::getUser);
         this.isAdmin = currentUser.map(User::isAdmin).orElse(false);
@@ -747,6 +752,78 @@ public class DashboardMapsController {
         }
     }
 
+    private void syncDrawerFavoriteButton(Facility facility) {
+        if (drawerFavoriteBtn == null) {
+            return;
+        }
+        drawerFavoriteBtn.setVisible(!isAdmin);
+        drawerFavoriteBtn.setManaged(!isAdmin);
+        if (isAdmin || facility == null || bookmarkService == null) {
+            return;
+        }
+        this.selectedFacilityBookmarked = false;
+        drawerFavoriteBtn.setDisable(true);
+        drawerFavoriteBtn.setText("☆  Simpan ke Favorit");
+        final long targetId = facility.getFacilityId();
+        bookmarkService.findMyBookmarkForFacilityAsync(targetId)
+                .whenComplete((bmOpt, err) -> AsyncUiRunner.runOnUi(() -> {
+                    if (selectedFacility == null || selectedFacility.getFacilityId() != targetId) {
+                        return;
+                    }
+                    drawerFavoriteBtn.setDisable(false);
+                    boolean saved = err == null && bmOpt != null && bmOpt.isPresent();
+                    this.selectedFacilityBookmarked = saved;
+                    drawerFavoriteBtn.setText(saved ? "★  Tersimpan di Favorit" : "☆  Simpan ke Favorit");
+                }));
+    }
+
+    @FXML
+    private void handleToggleDrawerFavorite() {
+        if (isAdmin || selectedFacility == null || bookmarkService == null || drawerFavoriteBtn == null) {
+            return;
+        }
+        final Facility target = selectedFacility;
+        final boolean removing = selectedFacilityBookmarked;
+        drawerFavoriteBtn.setDisable(true);
+        if (removing) {
+            bookmarkService.removeBookmarkAsync(target.getFacilityId())
+                    .whenComplete((v, err) -> AsyncUiRunner.runOnUi(() -> {
+                        boolean stillSelected = selectedFacility != null
+                                && selectedFacility.getFacilityId() == target.getFacilityId();
+                        if (stillSelected) {
+                            drawerFavoriteBtn.setDisable(false);
+                        }
+                        if (err != null) {
+                            mapStatusLabel.setText("×  Gagal menghapus favorit.");
+                            return;
+                        }
+                        if (stillSelected) {
+                            selectedFacilityBookmarked = false;
+                            drawerFavoriteBtn.setText("☆  Simpan ke Favorit");
+                        }
+                        mapStatusLabel.setText("✓  " + safe(target.getFacilityName()) + " dihapus dari favorit.");
+                    }));
+        } else {
+            bookmarkService.saveOrUpdateBookmarkAsync(target.getFacilityId(), "")
+                    .whenComplete((saved, err) -> AsyncUiRunner.runOnUi(() -> {
+                        boolean stillSelected = selectedFacility != null
+                                && selectedFacility.getFacilityId() == target.getFacilityId();
+                        if (stillSelected) {
+                            drawerFavoriteBtn.setDisable(false);
+                        }
+                        if (err != null) {
+                            mapStatusLabel.setText("×  Gagal menyimpan favorit.");
+                            return;
+                        }
+                        if (stillSelected) {
+                            selectedFacilityBookmarked = true;
+                            drawerFavoriteBtn.setText("★  Tersimpan di Favorit");
+                        }
+                        mapStatusLabel.setText("✓  " + safe(target.getFacilityName()) + " disimpan ke Fasilitas Favorit.");
+                    }));
+        }
+    }
+
     @FXML
     private void handleOpenSelectedFacilityDetail() {
         if (selectedFacility != null && mainShellController != null) {
@@ -843,6 +920,7 @@ public class DashboardMapsController {
                     ? "Rute dinonaktifkan (koordinat perkiraan)"
                     : "Lihat Rute Pejalan Kaki");
         }
+        syncDrawerFavoriteButton(facility);
 
         drawerFeaturesBox.getChildren().clear();
         for (FacilityAccessibility item : facility.getAccessibilityItems()) {

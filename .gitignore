@@ -12,5 +12,10 @@ target/
 # Jangan upload file agent lokal & dokumen presentasi/word
 .agents/
 AGENTS.md
+AksesSetara_Project_Brief_Antigravity.md
+docs/superpowers/
+docs/presentasi/
 *.docx
 *.pptx
+nb-configuration.xml
+target_test-classes/
