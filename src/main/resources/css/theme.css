@@ -910,7 +910,6 @@
     -fx-background-radius: 8px;
     -fx-border-color: transparent transparent rgba(0, 16, 91, 0.08) transparent;
     -fx-border-width: 0 0 1px 0;
-    -fx-cursor: hand;
 }
 
 .drawer-feature-row-last {

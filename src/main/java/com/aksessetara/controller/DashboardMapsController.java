@@ -994,14 +994,8 @@ public class DashboardMapsController {
             e.consume();
             handleClickFeaturePopover(row, statusBtn, item, status);
         });
-
-        row.setOnMouseEntered(e -> scheduleHoverShow(row, statusBtn, item, status));
-        row.setOnMouseExited(e -> scheduleHoverHide(statusBtn));
-        row.setOnMouseClicked(e -> {
-            if (!isInsideNode(e.getTarget(), statusBtn)) {
-                handleClickFeaturePopover(row, statusBtn, item, status);
-            }
-        });
+        statusBtn.setOnMouseEntered(e -> scheduleHoverShow(row, statusBtn, item, status));
+        statusBtn.setOnMouseExited(e -> scheduleHoverHide(statusBtn));
 
         row.getChildren().addAll(iconBadge, nameLabel, statusBtn);
         return row;
@@ -1017,7 +1011,7 @@ public class DashboardMapsController {
         cancelHoverShowTimer();
         PauseTransition delay = new PauseTransition(Duration.millis(90));
         delay.setOnFinished(ev -> {
-            if (row.isHover() && facilityDrawer != null && facilityDrawer.isVisible()) {
+            if (anchorBtn.isHover() && facilityDrawer != null && facilityDrawer.isVisible()) {
                 showFeaturePopover(row, anchorBtn, item, status, false);
             }
         });
@@ -1057,18 +1051,6 @@ public class DashboardMapsController {
             hoverHideTimer.stop();
             hoverHideTimer = null;
         }
-    }
-
-    private static boolean isInsideNode(Object target, javafx.scene.Node container) {
-        if (!(target instanceof javafx.scene.Node node)) {
-            return false;
-        }
-        for (javafx.scene.Node current = node; current != null; current = current.getParent()) {
-            if (current == container) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private void handleClickFeaturePopover(HBox row, Button anchorBtn,
@@ -1175,10 +1157,13 @@ public class DashboardMapsController {
             }
         });
 
-        // Show once so JavaFX computes exact wrapped height, then position cleanly above the status dot
+        // Show once so JavaFX computes exact wrapped card dimensions and drop-shadow offset
         popup.show(owner, anchorBounds.getMinX(), anchorBounds.getMinY());
-        double popupW = Math.max(container.prefWidth(-1), popup.getWidth());
-        double popupH = Math.max(container.prefHeight(popupW), popup.getHeight());
+        double cardW = container.getWidth() > 0 ? container.getWidth() : container.prefWidth(-1);
+        double cardH = container.getHeight() > 0 ? container.getHeight() : container.prefHeight(cardW);
+        Bounds shownBounds = container.localToScreen(container.getBoundsInLocal());
+        double shadowPadX = shownBounds != null ? shownBounds.getMinX() - popup.getX() : 0.0;
+        double shadowPadY = shownBounds != null ? shownBounds.getMinY() - popup.getY() : 0.0;
 
         Rectangle2D screenBounds = Screen.getScreensForRectangle(
                 anchorBounds.getMinX(), anchorBounds.getMinY(), 1, 1)
@@ -1187,23 +1172,24 @@ public class DashboardMapsController {
                 .map(Screen::getVisualBounds)
                 .orElse(Screen.getPrimary().getVisualBounds());
 
-        double targetX = anchorBounds.getMinX() + (anchorBounds.getWidth() / 2.0) - popupW + 20.0;
-        targetX = Math.max(screenBounds.getMinX() + 10.0,
-                Math.min(targetX, screenBounds.getMaxX() - popupW - 10.0));
+        double anchorCenterX = anchorBounds.getMinX() + (anchorBounds.getWidth() / 2.0);
+        double desiredCardX = anchorBounds.getMaxX() + 6.0 - cardW;
+        desiredCardX = Math.max(screenBounds.getMinX() + 10.0,
+                Math.min(desiredCardX, screenBounds.getMaxX() - cardW - 10.0));
 
-        double targetY = anchorBounds.getMinY() - popupH - 4.0;
-        if (targetY < screenBounds.getMinY() + 10.0) {
+        double desiredCardY = anchorBounds.getMinY() - cardH - 4.0;
+        if (desiredCardY < screenBounds.getMinY() + 10.0) {
             caret.setRotate(180.0);
             container.getChildren().setAll(caretBar, card);
-            targetY = anchorBounds.getMaxY() + 4.0;
+            desiredCardY = anchorBounds.getMaxY() + 4.0;
         }
 
-        double caretRightPad = Math.max(8.0, Math.min(popupW - 22.0,
-                (targetX + popupW) - (anchorBounds.getMinX() + anchorBounds.getWidth() / 2.0) - 6.0));
+        double caretRightPad = Math.max(8.0, Math.min(cardW - 20.0,
+                (desiredCardX + cardW) - anchorCenterX - 6.0));
         caretBar.setPadding(new Insets(0, caretRightPad, 0, 0));
 
-        popup.setX(targetX);
-        popup.setY(targetY);
+        popup.setX(desiredCardX - shadowPadX);
+        popup.setY(desiredCardY - shadowPadY);
 
         if (displayManager == null || !displayManager.isReduceMotion()) {
             container.setOpacity(0.0);
