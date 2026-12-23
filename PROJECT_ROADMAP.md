@@ -30,7 +30,7 @@ Dokumen ini merangkum **7 Fase Pengerjaan** aplikasi **AksesSetara (Desktop Java
 
 ### FASE 3: Main Shell, Profil Header & Peta Interaktif (`03-Dashboard-Maps`)
 - [x] `main-shell.fxml`: Header `80px` dengan Global Search, badge sesi, dan tombol profil klik-saja (unggah/hapus foto profil bulat via `ProfileAvatarService`).
-- [x] `dashboard-maps.fxml` + `leaflet-map.html`: Integrasi OpenStreetMap + Leaflet + OSRM Routing + fallback kanvas skematik offline (`SchematicMapView`).
+- [x] `dashboard-maps.fxml` + `leaflet-map.html`: Integrasi OpenStreetMap + Leaflet + OSRM Routing dengan overlay pemulihan koneksi peta.
 - [x] Slide-over `Drawer-Facility` (ikon vektor fitur, simpan favorit cepat untuk Member, rute OSRM) dan `Drawer-Presence` (koordinat dikaburkan ±110 m).
 
 ### FASE 4: Katalog, Detail, Fasilitas Favorit, & Preferensi WCAG (`04`, `05`, `07`, Favorit)

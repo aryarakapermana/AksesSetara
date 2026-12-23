@@ -31,7 +31,6 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.AccessibleRole;
-import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -39,7 +38,6 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -63,7 +61,7 @@ import java.util.Optional;
 
 /**
  * Controller for 03-Dashboard-Maps: integrates OpenStreetMap + Leaflet + OSRM Routing in WebView
- * alongside an interactive pan/zoom SchematicMapView with direct user-location dragging.
+ * with direct user-location dragging, accessibility status popovers, and favorite toggles.
  */
 public class DashboardMapsController {
 
@@ -75,13 +73,12 @@ public class DashboardMapsController {
     @FXML private ToggleButton toggleProfileMatchBtn;
     @FXML private ToggleButton togglePresenceBtn;
     @FXML private ToggleButton moveLocationBtn;
-    @FXML private Button switchMapModeBtn;
     @FXML private Label mapStatusLabel;
 
     @FXML private StackPane mapContainer;
     @FXML private WebView mapWebView;
-    @FXML private Pane schematicHostPane;
-    @FXML private Canvas schematicCanvas;
+    @FXML private VBox mapOfflineOverlay;
+    @FXML private Label mapOfflineMessageLabel;
     @FXML private HBox moveLocationBanner;
     @FXML private Label mapHintPill;
 
@@ -123,10 +120,8 @@ public class DashboardMapsController {
     private boolean isAdmin;
     private boolean selectedFacilityBookmarked;
     private AccessibilityPreference userPreference = AccessibilityPreference.WHEELCHAIR;
-    private SchematicMapView schematicMapView;
     private WebEngine webEngine;
     private boolean leafletReady;
-    private boolean schematicMode;
     private boolean moveLocationMode;
     private double[] pendingCenterCoords;
     private double[] activeRouteTarget;
@@ -181,19 +176,6 @@ public class DashboardMapsController {
         cityCombo.setItems(FXCollections.observableArrayList(MapService.CITY_PRESETS.keySet()));
         cityCombo.getSelectionModel().select(mapService.getSelectedCity());
 
-        this.schematicMapView = new SchematicMapView(
-                schematicHostPane,
-                schematicCanvas,
-                mapService.getUserLatitude(),
-                mapService.getUserLongitude()
-        );
-        this.schematicMapView.setReduceMotion(displayManager.isReduceMotion());
-        this.schematicMapView.setCallbacks(
-                this::openFacilityDrawer,
-                this::openPresenceDrawer,
-                this::applyMovedUserLocation
-        );
-
         updateUserCoordsLabel();
         mapWebView.setAccessibleText(
                 "Peta interaktif OpenStreetMap. Pengguna keyboard dapat menjelajah melalui daftar Fasilitas di Sekitar pada panel kanan."
@@ -209,12 +191,12 @@ public class DashboardMapsController {
     private void initWebView() {
         webEngine = mapWebView.getEngine();
         mapContainer.widthProperty().addListener((obs, o, n) -> {
-            if (leafletReady && !schematicMode) {
+            if (leafletReady) {
                 execJs("invalidateMapSize()");
             }
         });
         mapContainer.heightProperty().addListener((obs, o, n) -> {
-            if (leafletReady && !schematicMode) {
+            if (leafletReady) {
                 execJs("invalidateMapSize()");
             }
         });
@@ -229,23 +211,53 @@ public class DashboardMapsController {
                         "initMap(%.6f, %.6f)", mapService.getUserLatitude(), mapService.getUserLongitude()));
                 if (Boolean.TRUE.equals(ready)) {
                     leafletReady = true;
-                    if (!schematicMode) {
-                        mapStatusLabel.setText("Peta OpenStreetMap Aktif");
-                        pushAllDataToLeaflet();
-                    }
+                    hideMapOfflineState();
+                    mapStatusLabel.setText("Peta OpenStreetMap Aktif");
+                    pushAllDataToLeaflet();
                 } else {
-                    enableSchematicMode("Mode Luring · Peta Skematik Ilustrasi");
+                    showMapOfflineState("Peta OpenStreetMap memerlukan koneksi internet. Daftar fasilitas di panel kanan tetap dapat digunakan.");
                 }
             } else if (newState == Worker.State.FAILED) {
-                enableSchematicMode("Mode Luring · Peta Skematik Ilustrasi");
+                showMapOfflineState("Gagal memuat tampilan peta OpenStreetMap. Periksa koneksi internet lalu coba muat ulang.");
             }
         });
 
+        loadLeafletHtml();
+    }
+
+    private void loadLeafletHtml() {
+        leafletReady = false;
         URL htmlUrl = getClass().getResource("/map/leaflet-map.html");
         if (htmlUrl != null) {
+            hideMapOfflineState();
+            mapStatusLabel.setText("Memuat peta OpenStreetMap…");
             webEngine.load(htmlUrl.toExternalForm());
         } else {
-            enableSchematicMode("Peta Skematik Ilustrasi");
+            showMapOfflineState("Berkas peta lokal tidak ditemukan.");
+        }
+    }
+
+    @FXML
+    private void handleReloadMap() {
+        loadLeafletHtml();
+    }
+
+    private void showMapOfflineState(String message) {
+        leafletReady = false;
+        mapStatusLabel.setText("Peta OpenStreetMap belum tersedia");
+        if (mapOfflineMessageLabel != null && message != null && !message.isBlank()) {
+            mapOfflineMessageLabel.setText(message);
+        }
+        if (mapOfflineOverlay != null) {
+            mapOfflineOverlay.setVisible(true);
+            mapOfflineOverlay.setManaged(true);
+        }
+    }
+
+    private void hideMapOfflineState() {
+        if (mapOfflineOverlay != null) {
+            mapOfflineOverlay.setVisible(false);
+            mapOfflineOverlay.setManaged(false);
         }
     }
 
@@ -345,13 +357,6 @@ public class DashboardMapsController {
                     }
 
                     pushAllDataToLeaflet();
-                    schematicMapView.setData(
-                            currentFacilities,
-                            currentPresencePoints,
-                            mapService.getUserLatitude(),
-                            mapService.getUserLongitude(),
-                            mapService.getSelectedCity()
-                    );
 
                     if (fitAreaOnNextLoad) {
                         fitAreaOnNextLoad = false;
@@ -455,8 +460,7 @@ public class DashboardMapsController {
                 if (err == null && resultOpt.isPresent()) {
                     OsmApiClient.GeocodeResult geo = resultOpt.get();
                     mapStatusLabel.setText("Lokasi ditemukan: " + geo.displayName());
-                    schematicMapView.centerCamera(geo.latitude(), geo.longitude(), false);
-                    if (leafletReady && !schematicMode) {
+                    if (leafletReady) {
                         execJs(String.format(Locale.US, "recenter(%.6f, %.6f)",
                                 geo.latitude(), geo.longitude()));
                     } else {
@@ -472,9 +476,7 @@ public class DashboardMapsController {
             return;
         }
         openFacilityDrawer(facility);
-        schematicMapView.setSelectedFacilityId(facility.getFacilityId());
-        schematicMapView.centerCamera(facility.getLatitude(), facility.getLongitude(), false);
-        if (leafletReady && !schematicMode) {
+        if (leafletReady) {
             execJs(String.format(Locale.US, "focusFacilityPin(%d, %.6f, %.6f)",
                     facility.getFacilityId(), facility.getLatitude(), facility.getLongitude()));
         } else {
@@ -516,7 +518,7 @@ public class DashboardMapsController {
             item.put("features", summarizeAvailableFeatures(f));
             item.put("lat", f.getLatitude());
             item.put("lng", f.getLongitude());
-            item.put("symbol", SchematicMapView.symbolForCategory(f.getCategoryName()));
+            item.put("symbol", symbolForCategory(f.getCategoryName()));
             facPayload.add(item);
         }
 
@@ -576,6 +578,23 @@ public class DashboardMapsController {
         return available.isEmpty() ? "Fitur: Belum ada data" : String.join(" · ", available);
     }
 
+    public static String symbolForCategory(String category) {
+        if (category == null) {
+            return "▣";
+        }
+        String lower = category.toLowerCase(Locale.ROOT);
+        if (lower.contains("rumah sakit")) {
+            return "+";
+        }
+        if (lower.contains("pendidikan")) {
+            return "▤";
+        }
+        if (lower.contains("publik")) {
+            return "🌳";
+        }
+        return "▣";
+    }
+
     @FXML
     private void handleCityChanged() {
         String city = cityCombo.getValue();
@@ -586,10 +605,7 @@ public class DashboardMapsController {
         pendingCenterCoords = null;
         fitAreaOnNextLoad = true;
 
-        schematicMapView.setRouteCoords(List.of());
-        schematicMapView.centerCamera(mapService.getUserLatitude(), mapService.getUserLongitude(), true);
-
-        if (leafletReady && !schematicMode) {
+        if (leafletReady) {
             execJs("clearRoute()");
             execJs(String.format(Locale.US, "recenter(%.6f, %.6f)",
                     mapService.getUserLatitude(), mapService.getUserLongitude()));
@@ -627,9 +643,8 @@ public class DashboardMapsController {
                 .toList();
 
         List<Facility> targets = areaTargets.isEmpty() ? currentFacilities : areaTargets;
-        schematicMapView.fitFacilities(targets);
 
-        if (leafletReady && !schematicMode) {
+        if (leafletReady) {
             List<double[]> coords = new ArrayList<>();
             for (Facility f : targets) {
                 coords.add(new double[]{f.getLatitude(), f.getLongitude()});
@@ -651,10 +666,9 @@ public class DashboardMapsController {
     private void handleLayerToggle() {
         boolean showFac = toggleFacilitiesBtn.isSelected();
         boolean showPres = togglePresenceBtn.isSelected();
-        if (leafletReady && !schematicMode) {
+        if (leafletReady) {
             execJs("setLayerVisibility(" + showFac + ", " + showPres + ")");
         }
-        schematicMapView.setLayerVisibility(showFac, showPres);
     }
 
     @FXML
@@ -675,19 +689,18 @@ public class DashboardMapsController {
     private void setMoveLocationModeState(boolean active) {
         this.moveLocationMode = active;
         moveLocationBtn.setSelected(active);
-        moveLocationBtn.setText(active ? "✓  Pilih Titik di Peta…" : "◎  Geser Lokasi Anda");
+        moveLocationBtn.setText(active ? "✓  Pilih Titik di Peta…" : "◎  Geser Lokasi Acuan");
 
         moveLocationBanner.setVisible(active);
         moveLocationBanner.setManaged(active);
 
-        schematicMapView.setMoveLocationMode(active);
         if (leafletReady) {
             execJs("setMoveMode(" + active + ")");
         }
 
         mapStatusLabel.setText(active
-                ? "Klik titik mana saja di peta untuk memindahkan Lokasi Anda."
-                : (schematicMode ? "Mode Skematik Interaktif Aktif" : "Peta OpenStreetMap Aktif"));
+                ? "Klik titik mana saja di peta untuk memindahkan Lokasi Acuan Anda."
+                : "Peta OpenStreetMap Aktif");
     }
 
     private void applyMovedUserLocation(double newLat, double newLng) {
@@ -695,9 +708,7 @@ public class DashboardMapsController {
         setMoveLocationModeState(false);
         updateUserCoordsLabel();
 
-        // Instant visual feedback on both maps before background cloud sync completes
-        schematicMapView.setData(currentFacilities, currentPresencePoints, newLat, newLng, mapService.getSelectedCity());
-        if (leafletReady && !schematicMode) {
+        if (leafletReady) {
             execJs(String.format(Locale.US, "setUserLocation(%.6f, %.6f)", newLat, newLng));
         }
         mapStatusLabel.setText(String.format(Locale.US,
@@ -712,56 +723,22 @@ public class DashboardMapsController {
     }
 
     @FXML
-    private void handleToggleMapMode() {
-        if (schematicMode) {
-            schematicMode = false;
-            schematicMapView.setActive(false);
-            mapWebView.setVisible(true);
-            mapWebView.setManaged(true);
-            switchMapModeBtn.setText("Mode Skematik");
-            mapHintPill.setText("Seret pin ◎ di peta untuk menggeser Lokasi Anda");
-            mapStatusLabel.setText(leafletReady ? "Peta OpenStreetMap Aktif" : "Menghubungkan ke OpenStreetMap…");
-            pushAllDataToLeaflet();
-        } else {
-            enableSchematicMode("Peta Skematik Ilustrasi Aktif");
-        }
-    }
-
-    private void enableSchematicMode(String statusText) {
-        schematicMode = true;
-        mapWebView.setVisible(false);
-        mapWebView.setManaged(false);
-        switchMapModeBtn.setText("Mode OpenStreetMap");
-        mapHintPill.setText("Peta Ilustrasi (bukan GPS) · Seret peta · Gulir zoom · Seret pin ◎");
-        mapStatusLabel.setText(statusText);
-        schematicMapView.setReduceMotion(displayManager.isReduceMotion());
-        schematicMapView.centerCamera(mapService.getUserLatitude(), mapService.getUserLongitude(), false);
-        schematicMapView.setActive(true);
-    }
-
-    @FXML
     private void handleZoomIn() {
-        if (schematicMode) {
-            schematicMapView.zoomBy(0.25);
-        } else if (leafletReady) {
+        if (leafletReady) {
             execJs("zoomIn()");
         }
     }
 
     @FXML
     private void handleZoomOut() {
-        if (schematicMode) {
-            schematicMapView.zoomBy(-0.25);
-        } else if (leafletReady) {
+        if (leafletReady) {
             execJs("zoomOut()");
         }
     }
 
     @FXML
     private void handleRecenter() {
-        if (schematicMode) {
-            schematicMapView.centerCamera(mapService.getUserLatitude(), mapService.getUserLongitude(), true);
-        } else if (leafletReady) {
+        if (leafletReady) {
             execJs(String.format(Locale.US, "recenter(%.6f, %.6f)",
                     mapService.getUserLatitude(), mapService.getUserLongitude()));
         }
@@ -878,8 +855,7 @@ public class DashboardMapsController {
         facilityDrawer.setManaged(false);
         presenceDrawer.setVisible(false);
         presenceDrawer.setManaged(false);
-        schematicMapView.setSelectedFacilityId(null);
-        if (leafletReady && !schematicMode) {
+        if (leafletReady) {
             execJs("clearSelectedFacility()");
         }
     }
@@ -901,8 +877,7 @@ public class DashboardMapsController {
                     routeSummaryLabel.setText("⌖  " + modeStr + " ke " + targetName + " (" + distStr
                             + ") · Belum menjamin bebas tangga.");
 
-                    schematicMapView.setRouteCoords(route.coordinates());
-                    if (leafletReady && !schematicMode) {
+                    if (leafletReady) {
                         String json = GSON.toJson(route.coordinates());
                         execJs("drawRoute(" + GSON.toJson(json) + ")");
                     }
@@ -911,7 +886,6 @@ public class DashboardMapsController {
 
     private void openFacilityDrawer(Facility facility) {
         this.selectedFacility = facility;
-        schematicMapView.setSelectedFacilityId(facility.getFacilityId());
         double dist = DistanceCalculator.distanceMeters(
                 mapService.getUserLatitude(), mapService.getUserLongitude(),
                 facility.getLatitude(), facility.getLongitude());
@@ -1330,11 +1304,13 @@ public class DashboardMapsController {
     public class JsBridge {
 
         public void onMapOffline() {
-            AsyncUiRunner.runOnUi(() -> enableSchematicMode("Mode Luring · Peta Skematik Interaktif"));
+            AsyncUiRunner.runOnUi(() -> showMapOfflineState(
+                    "Koneksi internet tidak tersedia untuk memuat peta OpenStreetMap. Daftar fasilitas di panel kanan tetap dapat digunakan."));
         }
 
         public void onTileError() {
-            AsyncUiRunner.runOnUi(() -> enableSchematicMode("Mode Luring · Peta Skematik Interaktif"));
+            AsyncUiRunner.runOnUi(() -> mapStatusLabel.setText(
+                    "Sebagian ubin peta gagal dimuat. Periksa koneksi internet Anda."));
         }
 
         public void onFacilitySelected(long facilityId) {

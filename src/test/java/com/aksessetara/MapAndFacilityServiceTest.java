@@ -3,7 +3,6 @@ package com.aksessetara;
 import com.aksessetara.api.OsmApiClient;
 import com.aksessetara.config.AppConfig;
 import com.aksessetara.controller.DashboardMapsController;
-import com.aksessetara.controller.SchematicMapView;
 import com.aksessetara.enums.AvailabilityStatus;
 import com.aksessetara.model.Facility;
 import com.aksessetara.repository.fallback.SimulationDataStore;
@@ -71,22 +70,12 @@ class MapAndFacilityServiceTest {
     }
 
     @Test
-    void schematicMapProjectionRoundTripsCoordinatesAccurately() {
-        double camLat = -6.1918;
-        double camLng = 106.8231;
-        double targetLat = -6.1766;
-        double targetLng = 106.8305;
-        double width = 920.0;
-        double height = 560.0;
-        double scale = SchematicMapView.BASE_SCALE * 1.25;
-
-        double[] screen = SchematicMapView.project(targetLat, targetLng, camLat, camLng, width, height, scale);
-        double[] world = SchematicMapView.unproject(screen[0], screen[1], camLat, camLng, width, height, scale);
-
-        assertEquals(targetLat, world[0], 1e-7);
-        assertEquals(targetLng, world[1], 1e-7);
-        assertEquals("+", SchematicMapView.symbolForCategory("Rumah Sakit"));
-        assertEquals("🌳", SchematicMapView.symbolForCategory("Ruang Publik"));
+    void categorySymbolMappingMatchesFacilityTypes() {
+        assertEquals("+", DashboardMapsController.symbolForCategory("Rumah Sakit"));
+        assertEquals("▤", DashboardMapsController.symbolForCategory("Pendidikan"));
+        assertEquals("🌳", DashboardMapsController.symbolForCategory("Ruang Publik"));
+        assertEquals("▣", DashboardMapsController.symbolForCategory("Transportasi"));
+        assertEquals("▣", DashboardMapsController.symbolForCategory(null));
     }
 
     @Test

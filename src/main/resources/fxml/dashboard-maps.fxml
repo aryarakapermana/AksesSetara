@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.geometry.Insets?>
-<?import javafx.scene.canvas.Canvas?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
@@ -9,7 +8,6 @@
 <?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
@@ -61,9 +59,6 @@
         <Button text="⛶  Lihat Semua" onAction="#handleFitFacilities"
                 accessibleText="Sesuaikan zoom peta agar semua fasilitas di area ini terlihat"
                 styleClass="btn-secondary"/>
-        <Button fx:id="switchMapModeBtn" text="Mode Skematik"
-                accessibleText="Beralih antara peta OpenStreetMap dan peta skematik ilustrasi"
-                onAction="#handleToggleMapMode" styleClass="btn-secondary"/>
         <Label fx:id="mapStatusLabel" text="Memuat peta OpenStreetMap…" styleClass="caption-text"/>
     </FlowPane>
 
@@ -73,11 +68,22 @@
         <StackPane fx:id="mapContainer" styleClass="map-frame" HBox.hgrow="ALWAYS" minWidth="320.0" minHeight="380.0">
             <WebView fx:id="mapWebView"/>
 
-            <!-- Resizable Host Pane ensures Canvas scales both up and down cleanly -->
-            <Pane fx:id="schematicHostPane" minWidth="0.0" minHeight="0.0" visible="false" managed="false">
-                <Canvas fx:id="schematicCanvas"
-                        accessibleText="Peta skematik ilustrasi. Gunakan daftar Fasilitas di Sekitar pada panel kanan untuk navigasi keyboard."/>
-            </Pane>
+            <!-- Clean Error/Offline Overlay when OpenStreetMap cannot load -->
+            <VBox fx:id="mapOfflineOverlay" alignment="CENTER" spacing="10.0"
+                  maxWidth="360.0" maxHeight="-Infinity"
+                  styleClass="card-surface"
+                  visible="false" managed="false">
+                <padding>
+                    <Insets top="22.0" right="22.0" bottom="22.0" left="22.0"/>
+                </padding>
+                <Label text="⚠  Peta OpenStreetMap belum termuat" styleClass="heading-md" wrapText="true"/>
+                <Label fx:id="mapOfflineMessageLabel"
+                       text="Periksa koneksi internet Anda, lalu muat ulang peta. Daftar fasilitas di panel kanan tetap dapat digunakan."
+                       styleClass="body-text" wrapText="true"/>
+                <Button text="Muat Ulang Peta" onAction="#handleReloadMap"
+                        accessibleText="Muat ulang peta OpenStreetMap"
+                        styleClass="btn-primary"/>
+            </VBox>
 
             <!-- Floating Banner when Move Location Mode is active -->
             <HBox fx:id="moveLocationBanner" styleClass="map-floating-banner"

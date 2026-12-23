@@ -8,7 +8,7 @@ Aplikasi desktop **JavaFX 21** bertema **SDG 10: Reduced Inequalities (Mengurang
 
 1. **Minimnya informasi aksesibilitas yang jelas** — Penyandang disabilitas (pengguna kursi roda, penglihatan rendah, tuli/sulit mendengar, dan pendamping) sering kesulitan memastikan ketersediaan *Ramp*, *Lift*, *Toilet Aksesibel*, *Guiding Block*, *Braille*, *BISINDO*, *Audio Loop*, atau *Ruang Sela* sebelum berangkat. Setiap fitur dilengkapi **ikon vektor `SVGPath`** agar mudah dikenali sekilas, tingkat keandalan data dibedakan jujur (`Terverifikasi` vs `Data Sebagian`), dan fitur yang belum terdata ditandai `Belum ada data`.
 2. **Hambatan login berulang & aksesibilitas aplikasi (WCAG 2.1)** — Menerapkan **Sekali Login** dengan desain *split-screen* ramah baca, navigasi *keyboard* (`Tab`/`Enter`/`Space`), label pembaca layar (`accessibleText`), **Skala Teks (100% / 125% / 150%)**, **Mode Kontras Tinggi**, **Kurangi Gerakan**, serta kartu profil di header dengan unggah foto profil.
-3. **Navigasi lokasi & privasi berbagi lokasi** — Memadukan **OpenStreetMap + Leaflet + OSRM** (dengan penjelasan transparan bahwa rute memakai profil pejalan kaki umum), fallback peta skematik ilustrasi saat luring, serta **Berbagi Lokasi (opsional)** yang mengaburkan koordinat ±110 m, memutar hash ID tiap jam, dan kedaluwarsa otomatis setelah 6 jam.
+3. **Navigasi lokasi & privasi berbagi lokasi** — Memadukan **OpenStreetMap + Leaflet + OSRM** (dengan penjelasan transparan bahwa rute memakai profil pejalan kaki umum serta panel status saat koneksi peta terputus), serta **Berbagi Lokasi (opsional)** yang mengaburkan koordinat ±110 m, memutar hash ID tiap jam, dan kedaluwarsa otomatis setelah 6 jam.
 4. **Fasilitas Favorit & pemisahan peran Admin vs Pengguna (RBAC)** — Pengguna (`MEMBER`) memiliki **4 menu** (*Peta Aksesibilitas*, *Katalog Fasilitas*, *Fasilitas Favorit* lengkap dengan catatan akses pribadi, dan *Preferensi Akses*), sedangkan **Admin** fokus pada **Kelola Fasilitas** (CRUD fasilitas, kategori, fitur, serta *Coordinate Picker*) tanpa preferensi disabilitas maupun favorit pribadi.
 
 ---
@@ -17,7 +17,7 @@ Aplikasi desktop **JavaFX 21** bertema **SDG 10: Reduced Inequalities (Mengurang
 
 - **Bahasa & UI:** Java 21 LTS, JavaFX 21 (FXML + CSS)
 - **Build & Packaging:** Apache Maven (`javafx-maven-plugin` + `maven-shade-plugin`)
-- **Peta & Rute:** OpenStreetMap Tile API, Leaflet.js (`JavaFX WebView`), OSRM Routing API, Nominatim Geocoding API (+ fallback kanvas skematik offline)
+- **Peta & Rute:** OpenStreetMap Tile API, Leaflet.js (`JavaFX WebView`), OSRM Routing API, Nominatim Geocoding API
 - **Backend & Database:** Supabase Auth (`GoTrue`) & PostgreSQL REST API (`PostgREST` + RPC) via `java.net.http.HttpClient` dengan auto-refresh JWT
 - **Testing:** JUnit 5
 
