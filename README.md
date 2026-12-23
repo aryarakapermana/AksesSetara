@@ -2,6 +2,9 @@
 
 Aplikasi desktop **JavaFX 21** bertema **SDG 10: Reduced Inequalities (Mengurangi Kesenjangan)** untuk membantu penyandang disabilitas dan pendamping menemukan fasilitas publik yang ramah akses, menyimpan tempat favorit dengan catatan pribadi, serta melihat perkiraan titik berbagi lokasi secara aman.
 
+> **Ingin langsung mencoba di Windows (tanpa perlu install Java)?**
+> Unduh paket siap pakai **`AksesSetara-v1.0.0-Windows-Portable.zip`** di halaman [**GitHub Releases**](https://github.com/aryarakapermana/AksesSetara/releases/latest), ekstrak ZIP-nya, lalu klik dua kali **`AksesSetara.exe`**.
+
 ---
 
 ## Masalah yang Diangkat & Solusi

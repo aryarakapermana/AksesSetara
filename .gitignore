@@ -1,4 +1,5 @@
 target/
+release/
 .env
 *.log
 .DS_Store

@@ -1,8 +1,11 @@
 package com.aksessetara.config;
 
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.CodeSource;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,13 +20,57 @@ public final class SupabaseConfig {
     private final String supabaseAnonKey;
 
     public SupabaseConfig() {
-        this(Path.of(".env"));
+        this(resolveDefaultEnvFile());
     }
 
     public SupabaseConfig(Path envFile) {
         Map<String, String> envMap = loadDotEnv(envFile);
         this.supabaseUrl = resolve("SUPABASE_URL", envMap);
         this.supabaseAnonKey = resolve("SUPABASE_ANON_KEY", envMap);
+    }
+
+    public static Path resolveDefaultEnvFile() {
+        List<Path> candidates = new ArrayList<>();
+        candidates.add(Path.of(".env"));
+        candidates.add(Path.of("app", ".env"));
+
+        String jpackageAppPath = System.getProperty("jpackage.app-path");
+        if (jpackageAppPath != null && !jpackageAppPath.isBlank()) {
+            Path exeDir = Path.of(jpackageAppPath).toAbsolutePath().getParent();
+            if (exeDir != null) {
+                candidates.add(exeDir.resolve(".env"));
+                candidates.add(exeDir.resolve("app").resolve(".env"));
+            }
+        }
+
+        try {
+            CodeSource codeSource = SupabaseConfig.class.getProtectionDomain().getCodeSource();
+            if (codeSource != null && codeSource.getLocation() != null) {
+                Path codePath = Path.of(codeSource.getLocation().toURI()).toAbsolutePath();
+                Path dir = Files.isDirectory(codePath) ? codePath : codePath.getParent();
+                if (dir != null) {
+                    candidates.add(dir.resolve(".env"));
+                    if (dir.getParent() != null) {
+                        candidates.add(dir.getParent().resolve(".env"));
+                    }
+                }
+            }
+        } catch (URISyntaxException | SecurityException | IllegalArgumentException ignored) {
+            // Fall back to working directory .env if code source path cannot be resolved
+        }
+
+        return resolveFirstExistingEnvFile(candidates);
+    }
+
+    public static Path resolveFirstExistingEnvFile(List<Path> candidates) {
+        if (candidates != null) {
+            for (Path candidate : candidates) {
+                if (candidate != null && Files.isRegularFile(candidate)) {
+                    return candidate;
+                }
+            }
+        }
+        return Path.of(".env");
     }
 
     public boolean isConfigured() {

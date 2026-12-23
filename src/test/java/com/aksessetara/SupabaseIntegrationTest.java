@@ -31,6 +31,10 @@ class SupabaseIntegrationTest {
         SupabaseConfig config = new SupabaseConfig(validEnv);
         assertTrue(config.isConfigured());
         assertEquals("https://demo.supabase.co", config.getSupabaseUrl());
+
+        Path missingEnv = tempDir.resolve("missing.env");
+        Path resolved = SupabaseConfig.resolveFirstExistingEnvFile(List.of(missingEnv, validEnv));
+        assertEquals(validEnv, resolved);
     }
 
     @Test
