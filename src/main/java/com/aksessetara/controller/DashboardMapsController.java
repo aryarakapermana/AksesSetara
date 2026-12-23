@@ -994,8 +994,13 @@ public class DashboardMapsController {
             e.consume();
             handleClickFeaturePopover(row, statusBtn, item, status);
         });
-        statusBtn.setOnMouseEntered(e -> scheduleHoverShow(row, statusBtn, item, status));
-        statusBtn.setOnMouseExited(e -> scheduleHoverHide(statusBtn));
+        statusBtn.hoverProperty().addListener((obs, wasHovered, isHovered) -> {
+            if (isHovered) {
+                scheduleHoverShow(row, statusBtn, item, status);
+            } else {
+                scheduleHoverHide(statusBtn);
+            }
+        });
 
         row.getChildren().addAll(iconBadge, nameLabel, statusBtn);
         return row;
@@ -1009,7 +1014,7 @@ public class DashboardMapsController {
             return;
         }
         cancelHoverShowTimer();
-        PauseTransition delay = new PauseTransition(Duration.millis(90));
+        PauseTransition delay = new PauseTransition(Duration.millis(80));
         delay.setOnFinished(ev -> {
             if (anchorBtn.isHover() && facilityDrawer != null && facilityDrawer.isVisible()) {
                 showFeaturePopover(row, anchorBtn, item, status, false);
@@ -1029,9 +1034,9 @@ public class DashboardMapsController {
             return;
         }
         cancelHoverHideTimer();
-        PauseTransition delay = new PauseTransition(Duration.millis(140));
+        PauseTransition delay = new PauseTransition(Duration.millis(100));
         delay.setOnFinished(ev -> {
-            if (!activeFeaturePopoverPinned) {
+            if (!activeFeaturePopoverPinned && (anchorBtn == null || !anchorBtn.isHover())) {
                 hideActiveFeaturePopover();
             }
         });
@@ -1065,6 +1070,7 @@ public class DashboardMapsController {
                 hideActiveFeaturePopover();
             } else {
                 activeFeaturePopoverPinned = true;
+                activeFeaturePopover.setAutoHide(true);
             }
             return;
         }
@@ -1121,8 +1127,7 @@ public class DashboardMapsController {
 
         VBox container = new VBox(0.0, card, caretBar);
         container.setFillWidth(true);
-        container.setOnMouseEntered(e -> cancelHoverHideTimer());
-        container.setOnMouseExited(e -> scheduleHoverHide(anchorBtn));
+        container.setMouseTransparent(true);
         if (getClass().getResource("/css/theme.css") != null) {
             container.getStylesheets().add(getClass().getResource("/css/theme.css").toExternalForm());
         }
@@ -1131,9 +1136,10 @@ public class DashboardMapsController {
         }
 
         Popup popup = new Popup();
-        popup.setAutoHide(true);
+        popup.setAutoHide(pinned);
         popup.setHideOnEscape(true);
         popup.setAutoFix(false);
+        popup.setConsumeAutoHidingEvents(false);
         popup.getContent().add(container);
 
         row.getStyleClass().add("drawer-feature-row-active");
@@ -1157,10 +1163,11 @@ public class DashboardMapsController {
             }
         });
 
-        // Show once so JavaFX computes exact wrapped card dimensions and drop-shadow offset
-        popup.show(owner, anchorBounds.getMinX(), anchorBounds.getMinY());
+        // Show strictly above and away from the cursor first so the popup never steals hover on frame 0
+        popup.show(owner, anchorBounds.getMinX() - 260.0, anchorBounds.getMinY() - 180.0);
         double cardW = container.getWidth() > 0 ? container.getWidth() : container.prefWidth(-1);
         double cardH = container.getHeight() > 0 ? container.getHeight() : container.prefHeight(cardW);
+        double popupH = Math.max(cardH, popup.getHeight());
         Bounds shownBounds = container.localToScreen(container.getBoundsInLocal());
         double shadowPadX = shownBounds != null ? shownBounds.getMinX() - popup.getX() : 0.0;
         double shadowPadY = shownBounds != null ? shownBounds.getMinY() - popup.getY() : 0.0;
@@ -1177,11 +1184,14 @@ public class DashboardMapsController {
         desiredCardX = Math.max(screenBounds.getMinX() + 10.0,
                 Math.min(desiredCardX, screenBounds.getMaxX() - cardW - 10.0));
 
-        double desiredCardY = anchorBounds.getMinY() - cardH - 4.0;
-        if (desiredCardY < screenBounds.getMinY() + 10.0) {
+        // Keep entire popup window (including drop-shadow bounds) clear of statusBtn to prevent hover flicker
+        double desiredCardY = anchorBounds.getMinY() - cardH - 6.0;
+        double popupY = Math.min(desiredCardY - shadowPadY, anchorBounds.getMinY() - popupH - 2.0);
+        if (popupY < screenBounds.getMinY() + 8.0) {
             caret.setRotate(180.0);
             container.getChildren().setAll(caretBar, card);
-            desiredCardY = anchorBounds.getMaxY() + 4.0;
+            desiredCardY = anchorBounds.getMaxY() + 6.0;
+            popupY = Math.max(desiredCardY - shadowPadY, anchorBounds.getMaxY() + 2.0);
         }
 
         double caretRightPad = Math.max(8.0, Math.min(cardW - 20.0,
@@ -1189,7 +1199,7 @@ public class DashboardMapsController {
         caretBar.setPadding(new Insets(0, caretRightPad, 0, 0));
 
         popup.setX(desiredCardX - shadowPadX);
-        popup.setY(desiredCardY - shadowPadY);
+        popup.setY(popupY);
 
         if (displayManager == null || !displayManager.isReduceMotion()) {
             container.setOpacity(0.0);
