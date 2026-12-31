@@ -35,6 +35,16 @@ class SupabaseIntegrationTest {
         Path missingEnv = tempDir.resolve("missing.env");
         Path resolved = SupabaseConfig.resolveFirstExistingEnvFile(List.of(missingEnv, validEnv));
         assertEquals(validEnv, resolved);
+
+        Path localEnv = tempDir.resolve("local.env");
+        Files.writeString(localEnv, "SUPABASE_URL=http://127.0.0.1:54321/\nSUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiJ9.local\n");
+        SupabaseConfig localConfig = new SupabaseConfig(localEnv);
+        assertTrue(localConfig.isConfigured());
+        assertEquals("http://127.0.0.1:54321", localConfig.getSupabaseUrl());
+
+        Path insecureRemoteEnv = tempDir.resolve("insecure.env");
+        Files.writeString(insecureRemoteEnv, "SUPABASE_URL=http://example.com\nSUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiJ9.remote\n");
+        assertFalse(new SupabaseConfig(insecureRemoteEnv).isConfigured());
     }
 
     @Test

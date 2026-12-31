@@ -77,10 +77,27 @@ public final class SupabaseConfig {
         return supabaseUrl != null
                 && !supabaseUrl.isBlank()
                 && !supabaseUrl.contains("your-project-id")
-                && supabaseUrl.startsWith("https://")
+                && isAllowedEndpointUrl(supabaseUrl)
                 && supabaseAnonKey != null
                 && !supabaseAnonKey.isBlank()
                 && !supabaseAnonKey.contains("your-supabase-anon-key");
+    }
+
+    private static boolean isAllowedEndpointUrl(String url) {
+        String trimmed = url.trim();
+        String lower = trimmed.toLowerCase(java.util.Locale.ROOT);
+        if (lower.startsWith("https://")) {
+            return true;
+        }
+        if (lower.startsWith("http://")) {
+            try {
+                String host = java.net.URI.create(trimmed).getHost();
+                return "127.0.0.1".equals(host) || "localhost".equalsIgnoreCase(host);
+            } catch (IllegalArgumentException ignored) {
+                return false;
+            }
+        }
+        return false;
     }
 
     public String getSupabaseUrl() {
